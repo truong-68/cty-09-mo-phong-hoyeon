@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOYEON 2611010 — Mô phỏng vận hành (bản demo)</title>
+<meta name="description" content="Bản demo trực tuyến mô phỏng vận hành máy kiểm tra Vision HOYEON 2611010 theo phong cách HMI công nghiệp.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">H</div>
+    <div>
+      <div class="brand-title">HOYEON 2611010 · STANDARD VISION INSPECTION MC</div>
+      <div class="brand-sub">Bản demo trực tuyến mô phỏng vận hành theo hồ sơ thiết kế &amp; mã mẫu — không kết nối máy thật</div>
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="chips" aria-label="Trạng thái thiết bị mô phỏng">
+    <span class="chip ok" id="chipPlc"><span class="dot"></span>PLC LS XBM-DN32S</span>
+    <span class="chip ok" id="chipServo"><span class="dot"></span>3 Servo Leadshine</span>
+    <span class="chip ok" id="chipCam1"><span class="dot"></span>Camera 1</span>
+    <span class="chip ok" id="chipCam2"><span class="dot"></span>Camera 2</span>
+    <span class="chip ok" id="chipVision"><span class="dot"></span>Vision</span>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<nav class="tabbar" role="tablist" aria-label="Khu vực">
+  <button class="tab active" role="tab" aria-selected="true" data-tab="vanhanh"><span class="k">01</span>Vận hành</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="ketqua"><span class="k">02</span>Kết quả đo</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="io"><span class="k">03</span>I/O &amp; PLC</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="hoso"><span class="k">04</span>Hồ sơ máy</button>
+</nav>
+
+<main>
+
+<!-- ======================= TAB 1: VẬN HÀNH ======================= -->
+<section id="tab-vanhanh" class="tab-pane active" role="tabpanel">
+  <div class="ops-grid">
+
+    <!-- Cột trái: điều khiển -->
+    <aside class="col col-controls">
+      <div class="card">
+        <h2 class="card-title">Điều khiển máy</h2>
+        <div class="btn-row">
+          <button class="btn btn-start" id="btnStart" type="button"><span class="ico">▶</span>START</button>
+          <button class="btn btn-stop" id="btnStop" type="button"><span class="ico">■</span>STOP</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-reset btn-block" id="btnReset" type="button" style="grid-column: 1 / -1;"><span class="ico">↺</span>RESET / KHÔI PHỤC</button>
+        </div>
+        <button class="btn btn-emg" id="btnEmg" type="button" aria-pressed="false">
+          <span>⏻ DỪNG KHẨN CẤP · EMG (P0000)</span>
+          <small id="emgHint">Nhấn để kích hoạt — nhấn lần nữa để nhả nút</small>
+        </button>
+        <div class="notice" id="notice" aria-live="polite">Sẵn sàng. Nhấn START để chạy chu trình mô phỏng.</div>
+        <div class="hint">
+          <b>START</b> = P0001 (khởi động / chạy tiếp sau STOP) · <b>STOP</b> = P0002 (tạm dừng, giữ nguyên tiến độ) · <b>RESET</b> đưa máy về trạng thái đầu.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Thông số mô phỏng</h2>
+        <div class="field">
+          <div class="field-top"><label for="rngSpeed">Tốc độ mô phỏng</label><span class="val" id="valSpeed">×2.0</span></div>
+          <input type="range" id="rngSpeed" min="0.5" max="4" step="0.5" value="2">
+        </div>
+        <div class="field">
+          <div class="field-top"><label for="rngNg">Tỷ lệ NG (áp dụng cho lần cấp jig kế tiếp)</label><span class="val" id="valNg">15%</span></div>
+          <input type="range" id="rngNg" min="0" max="50" step="1" value="15">
+        </div>
+        <div class="field">
+          <div class="field-top"><label for="selPattern">Kiểu cấp sản phẩm lên jig</label></div>
+          <select id="selPattern">
+            <option value="full">Đủ 6 sản phẩm / jig</option>
+            <option value="random">Ngẫu nhiên (có ô trống)</option>
+            <option value="half">3 sản phẩm / jig</option>
+          </select>
+        </div>
+        <button class="btn btn-toggle" id="btnDry" type="button" aria-pressed="false">
+          <span class="lbl"><span class="led"></span>Dry run — luôn trả OK, bỏ qua gắp NG</span>
+        </button>
+        <div class="hint">Dry run mô phỏng chế độ chạy thử không có hàng (ý tưởng từ Patro). Thay đổi có hiệu lực từ lần cấp jig kế tiếp.</div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Cảm biến &amp; sự cố</h2>
+        <button class="btn btn-toggle warn-amber" id="btnArea" type="button" aria-pressed="false">
+          <span class="lbl"><span class="led"></span>Che cảm biến vùng nguy hiểm (AREA_SENSOR)</span>
+        </button>
+        <button class="btn btn-toggle" id="btnCam2Down" type="button" aria-pressed="false">
+          <span class="lbl"><span class="led"></span>Ngắt CAMERA 2 (mô phỏng mất kết nối)</span>
+        </button>
+        <div class="hint">AREA_SENSOR = P0003 (BWP20-08, Autonics — BOM dòng 61). Khi tia bị che trong lúc máy chạy, mô phỏng dừng khẩn và báo lỗi; cần bỏ che rồi RESET.</div>
+      </div>
+    </aside>
+
+    <!-- Cột giữa: sơ đồ máy + camera -->
+    <div class="col col-center">
+      <div class="card machine-card">
+        <div class="step-banner">
+          <span class="step-code" id="stepCode">SẴN SÀNG</span>
+          <span class="step-text" id="stepText">Máy ở trạng thái nghỉ — nhấn START (P0001) để bắt đầu</span>
+          <div class="step-meta">
+            <span id="stepTime">Chu kỳ: —</span>
+            <span class="state-pill" id="statePill" data-state="IDLE"><span class="dot"></span><span id="stateText">IDLE</span></span>
+          </div>
+        </div>
+        <div class="progress" id="progress"><i></i></div>
+
+        <div class="machine-wrap">
+          <svg id="machine" viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ máy HOYEON 2611010: tủ đế, khung kính, ray chuyển 2 jig, gantry 2 camera, cụm gắp NG và khay NG">
+            <defs>
+              <linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#dccb81"/><stop offset="1" stop-color="#b7a453"/>
+              </linearGradient>
+              <linearGradient id="gFrame" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#e3d38b"/><stop offset="1" stop-color="#bfae60"/>
+              </linearGradient>
+              <linearGradient id="gTable" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#d7e0ea"/><stop offset="1" stop-color="#9fb0c4"/>
+              </linearGradient>
+              <linearGradient id="gBeam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="gPlate" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#d4dce6"/><stop offset="1" stop-color="#9aa8ba"/>
+              </linearGradient>
+              <linearGradient id="gJig" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#cdd6e1"/><stop offset="1" stop-color="#98a5b7"/>
+              </linearGradient>
+              <linearGradient id="gInterior" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#0f2436"/><stop offset="1" stop-color="#0b1a2a"/>
+              </linearGradient>
+              <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#9be7f0" stop-opacity=".10"/>
+                <stop offset=".45" stop-color="#9be7f0" stop-opacity=".02"/>
+                <stop offset="1" stop-color="#9be7f0" stop-opacity=".07"/>
+              </linearGradient>
+              <linearGradient id="gCone" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fde047" stop-opacity=".62"/>
+                <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="gGlow" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#fde047" stop-opacity=".85"/>
+                <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Bóng đổ chân máy -->
+            <ellipse cx="505" cy="600" rx="430" ry="13" fill="#02060c" opacity=".6"/>
+
+            <!-- Tủ đế -->
+            <g id="cabinet">
+              <rect x="110" y="400" width="800" height="166" rx="4" fill="url(#gBase)" stroke="#6b5e2c" stroke-width="1.5"/>
+              <rect x="110" y="400" width="800" height="18" fill="#c8b766" opacity=".9"/>
+              <rect x="122" y="424" width="372" height="128" rx="3" fill="#d5c374" stroke="#8f7f42"/>
+              <rect x="506" y="424" width="372" height="128" rx="3" fill="#d5c374" stroke="#8f7f42"/>
+              <!-- tay nắm -->
+              <rect x="468" y="466" width="10" height="38" rx="3" fill="#c3ccd6" stroke="#5f6b7a"/>
+              <rect x="522" y="466" width="10" height="38" rx="3" fill="#c3ccd6" stroke="#5f6b7a"/>
+              <!-- bản lề -->
+              <rect x="126" y="434" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
+              <rect x="126" y="524" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
+              <rect x="861" y="434" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
+              <rect x="861" y="524" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
+              <!-- tem + hộp nút trên cửa -->
+              <rect x="654" y="456" width="76" height="52" rx="3" fill="#aab3bd" stroke="#6d7783"/>
+              <line x1="662" y1="468" x2="720" y2="468" stroke="#7d8894" stroke-width="2"/>
+              <line x1="662" y1="477" x2="708" y2="477" stroke="#7d8894" stroke-width="2"/>
+              <line x1="662" y1="486" x2="716" y2="486" stroke="#7d8894" stroke-width="2"/>
+              <rect x="752" y="512" width="64" height="26" rx="2" fill="#1e2937" stroke="#4b5563"/>
+              <circle cx="762" cy="520" r="2.6" fill="#22c55e"/><circle cx="770" cy="520" r="2.6" fill="#f59e0b"/>
+              <circle cx="762" cy="530" r="2.6" fill="#38bdf8"/><circle cx="770" cy="530" r="2.6" fill="#ef4444"/>
+            </g>
+
+            <!-- Bánh xe & chân đế -->
+            <g id="feet">
+              <rect x="126" y="566" width="8" height="16" fill="#94a3b8"/>
+              <rect x="104" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+              <rect x="158" y="566" width="24" height="9" fill="#64748b"/>
+              <circle cx="170" cy="582" r="13" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="170" cy="582" r="5" fill="#64748b"/>
+              <rect x="848" y="566" width="8" height="16" fill="#94a3b8"/>
+              <rect x="822" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+              <rect x="826" y="566" width="24" height="9" fill="#64748b"/>
+              <circle cx="838" cy="582" r="13" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="838" cy="582" r="5" fill="#64748b"/>
+              <rect x="892" y="566" width="8" height="16" fill="#94a3b8"/>
+              <rect x="872" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+            </g>
+
+            <!-- Mặt bàn -->
+            <rect x="72" y="386" width="876" height="14" rx="3" fill="url(#gTable)" stroke="#6b7a8d"/>
+
+            <!-- Khung bảo vệ phía sau cơ cấu -->
+            <g id="enclosure-back">
+              <rect x="118" y="134" width="784" height="252" fill="url(#gInterior)"/>
+              <rect x="118" y="134" width="784" height="252" fill="rgba(126,214,224,.05)" stroke="rgba(140,225,235,.28)"/>
+              <line x1="640" y1="134" x2="640" y2="386" stroke="rgba(140,225,235,.16)" stroke-width="2"/>
+              <line x1="118" y1="262" x2="902" y2="262" stroke="rgba(140,225,235,.10)" stroke-width="2"/>
+            </g>
+
+            <!-- Thân trên: dầm trên, cột, hộp kỹ thuật, tháp đèn, màn hình -->
+            <g id="upper-frame">
+              <rect x="86" y="110" width="828" height="24" rx="4" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
+              <rect x="86" y="128" width="22" height="260" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
+              <rect x="892" y="128" width="22" height="260" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
+              <!-- hộp kỹ thuật trên nóc -->
+              <rect x="320" y="60" width="360" height="50" rx="5" fill="#59616d" stroke="#2b323b" stroke-width="1.5"/>
+              <rect x="336" y="55" width="328" height="10" rx="4" fill="#6b7480" stroke="#2b323b"/>
+              <line x1="430" y1="60" x2="430" y2="110" stroke="#424a55" stroke-width="2"/>
+              <line x1="570" y1="60" x2="570" y2="110" stroke="#424a55" stroke-width="2"/>
+            </g>
+
+            <!-- Tháp đèn tín hiệu -->
+            <g id="tower">
+              <rect x="146" y="102" width="28" height="8" rx="2" fill="#4b5563"/>
+              <rect x="154" y="94" width="12" height="10" fill="#64748b"/>
+              <ellipse id="towerGreenHalo" class="halo" cx="160" cy="90" rx="34" ry="20" fill="#22c55e" opacity="0"/>
+              <ellipse id="towerYellowHalo" class="halo" cx="160" cy="67" rx="34" ry="20" fill="#facc15" opacity="0"/>
+              <ellipse id="towerRedHalo" class="halo" cx="160" cy="45" rx="34" ry="20" fill="#ef4444" opacity="0"/>
+              <rect id="towerGreen" class="tower-lamp" x="147" y="78" width="26" height="22" rx="5" fill="#22c55e" stroke="#14532d" style="opacity:.18"/>
+              <rect id="towerYellow" class="tower-lamp" x="147" y="56" width="26" height="22" rx="5" fill="#facc15" stroke="#713f12" style="opacity:.18"/>
+              <rect id="towerRed" class="tower-lamp" x="147" y="34" width="26" height="22" rx="5" fill="#ef4444" stroke="#7f1d1d" style="opacity:.18"/>
+              <rect x="148" y="31" width="24" height="5" rx="2.5" fill="#475569"/>
+            </g>
+
+            <!-- Màn hình HMI gắn tay đòn bên phải -->
+            <g id="monitor">
+              <line x1="862" y1="92" x2="902" y2="112" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="902" cy="112" r="6" fill="#94a3b8" stroke="#475569"/>
+              <rect x="726" y="48" width="140" height="90" rx="7" fill="#1c2633" stroke="#4a5a70" stroke-width="2"/>
+              <rect x="734" y="56" width="124" height="68" rx="3" fill="url(#gScreen)"/>
+              <rect x="734" y="56" width="124" height="16" rx="3" fill="rgba(8,24,40,.55)"/>
+              <text x="796" y="68" text-anchor="middle" font-size="9" font-weight="700" fill="#e0f2fe" letter-spacing="1">HOYEON VISION</text>
+              <text id="monitorState" x="796" y="94" text-anchor="middle" font-size="14" font-weight="800" fill="#062033">IDLE</text>
+              <text id="monitorSub" x="796" y="112" text-anchor="middle" font-size="9" fill="#0b3a55">mô phỏng offline</text>
+            </g>
+
+            <!-- Hộp nút trên cột trước (trang trí) -->
+            <g id="button-boxes">
+              <rect x="60" y="238" width="32" height="96" rx="4" fill="#cbb96c" stroke="#6b5e2c" stroke-width="1.5"/>
+              <circle cx="76" cy="252" r="6" fill="#22c55e" stroke="#14532d"/><circle cx="76" cy="268" r="4.5" fill="#1f2937"/>
+              <circle cx="76" cy="283" r="4.5" fill="#1f2937"/><circle cx="76" cy="304" r="7.5" fill="#dc2626" stroke="#7f1d1d"/>
+              <rect x="908" y="238" width="32" height="96" rx="4" fill="#cbb96c" stroke="#6b5e2c" stroke-width="1.5"/>
+              <circle cx="924" cy="252" r="6" fill="#22c55e" stroke="#14532d"/><circle cx="924" cy="268" r="4.5" fill="#1f2937"/>
+              <circle cx="924" cy="283" r="4.5" fill="#1f2937"/><circle cx="924" cy="304" r="7.5" fill="#dc2626" stroke="#7f1d1d"/>
+            </g>
+
+            <!-- Nhãn khu vực -->
+            <g id="station-chips" font-size="10.5" font-weight="700" text-anchor="middle">
+              <rect x="46" y="140" width="124" height="20" rx="10" fill="rgba(14,116,144,.22)" stroke="rgba(56,189,248,.5)"/>
+              <text x="108" y="154" fill="#bae6fd">① CẤP JIG · LOAD</text>
+              <rect x="336" y="140" width="168" height="20" rx="10" fill="rgba(20,83,45,.3)" stroke="rgba(52,211,153,.55)"/>
+              <text x="420" y="154" fill="#bbf7d0">② KIỂM TRA VISION</text>
+              <rect x="566" y="140" width="148" height="20" rx="10" fill="rgba(120,53,15,.28)" stroke="rgba(251,191,36,.5)"/>
+              <text x="640" y="154" fill="#fde68a">③ DỠ HÀNG · OK</text>
+            </g>
+
+            <!-- Cảm biến vùng nguy hiểm AREA_SENSOR -->
+            <g id="areaSensor">
+              <line id="areaBeam" x1="212" y1="150" x2="212" y2="386" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 6" opacity=".38"/>
+              <text id="areaLabel" x="220" y="147" font-size="9" font-weight="700" fill="#5eead4" letter-spacing=".5">AREA_SENSOR · P0003</text>
+            </g>
+
+            <!-- Cơ cấu bên trong -->
+            <g id="mechanisms">
+              <!-- Ray dẫn hướng jig: làn sau (JIG 2) + làn trước (JIG 1) -->
+              <rect x="18" y="320" width="900" height="9" rx="4" fill="#334155" stroke="#1f2a3a" opacity=".85"/>
+              <rect x="22" y="324" width="892" height="2.4" rx="1.2" fill="#cbd5e1" opacity=".35"/>
+              <rect x="18" y="350" width="900" height="10" rx="4" fill="#3d4a5c" stroke="#1f2a3a"/>
+              <rect x="22" y="354" width="892" height="3" rx="1.5" fill="#eab308" opacity=".85"/>
+              <rect x="214" y="360" width="16" height="26" fill="#9aa7b8" stroke="#5f6e82"/>
+              <rect x="670" y="360" width="16" height="26" fill="#9aa7b8" stroke="#5f6e82"/>
+
+              <!-- Khay NG -->
+              <g id="ngTray">
+                <rect x="758" y="284" width="68" height="15" rx="7" fill="rgba(88,28,135,.45)" stroke="rgba(192,132,252,.6)"/>
+                <text x="792" y="295" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e9d5ff">KHAY NG</text>
+                <rect x="744" y="304" width="96" height="46" rx="5" fill="#1b2a3f" stroke="#a855f7" stroke-width="1.6"/>
+                <g fill="#0d192b" stroke="#41536f">
+                  <rect x="751" y="309" width="22" height="16" rx="2"/><rect x="781" y="309" width="22" height="16" rx="2"/><rect x="811" y="309" width="22" height="16" rx="2"/>
+                  <rect x="751" y="330" width="22" height="16" rx="2"/><rect x="781" y="330" width="22" height="16" rx="2"/><rect x="811" y="330" width="22" height="16" rx="2"/>
+                </g>
+                <g id="ngProducts"></g>
+              </g>
+
+              <!-- JIG 2 -->
+              <g id="jig2" class="jig" transform="translate(640,0)">
+                <g transform="translate(0,299)">
+                  <rect class="jig-label-bg" x="-29" y="-15" width="58" height="15" rx="7.5" fill="#0f2236" stroke="#3f5a7c"/>
+                  <text x="0" y="-4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fcd34d">JIG 2</text>
+                </g>
+                <rect x="-82" y="308" width="164" height="38" rx="6" fill="url(#gJig)" stroke="#5d6b80" stroke-width="1.5"/>
+                <rect x="-85" y="306" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="306" width="12" height="10" rx="2" fill="#d946ef"/>
+                <rect x="-85" y="338" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="338" width="12" height="10" rx="2" fill="#d946ef"/>
+                <g fill="#131f31" stroke="#5d6b80" stroke-width="1">
+                  <rect x="-76" y="313" width="22" height="28" rx="3"/><rect x="-50" y="313" width="22" height="28" rx="3"/><rect x="-24" y="313" width="22" height="28" rx="3"/>
+                  <rect x="2" y="313" width="22" height="28" rx="3"/><rect x="28" y="313" width="22" height="28" rx="3"/><rect x="54" y="313" width="22" height="28" rx="3"/>
+                </g>
+                <g class="jig-products"></g>
+                <rect class="scan-ring" x="-78" y="310" width="26" height="34" rx="5" fill="none" stroke="#67e8f9" stroke-width="2.2"/>
+              </g>
+
+              <!-- JIG 1 -->
+              <g id="jig1" class="jig" transform="translate(108,0)">
+                <g transform="translate(0,299)">
+                  <rect class="jig-label-bg" x="-29" y="-15" width="58" height="15" rx="7.5" fill="#0f2236" stroke="#3f5a7c"/>
+                  <text x="0" y="-4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7dd3fc">JIG 1</text>
+                </g>
+                <rect x="-82" y="308" width="164" height="38" rx="6" fill="url(#gJig)" stroke="#5d6b80" stroke-width="1.5"/>
+                <rect x="-85" y="306" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="306" width="12" height="10" rx="2" fill="#d946ef"/>
+                <rect x="-85" y="338" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="338" width="12" height="10" rx="2" fill="#d946ef"/>
+                <g fill="#131f31" stroke="#5d6b80" stroke-width="1">
+                  <rect x="-76" y="313" width="22" height="28" rx="3"/><rect x="-50" y="313" width="22" height="28" rx="3"/><rect x="-24" y="313" width="22" height="28" rx="3"/>
+                  <rect x="2" y="313" width="22" height="28" rx="3"/><rect x="28" y="313" width="22" height="28" rx="3"/><rect x="54" y="313" width="22" height="28" rx="3"/>
+                </g>
+                <g class="jig-products"></g>
+                <rect class="scan-ring" x="-78" y="310" width="26" height="34" rx="5" fill="none" stroke="#67e8f9" stroke-width="2.2"/>
+              </g>
+
+              <!-- Gantry: cột + dầm + bàn trượt Z -->
+              <rect x="236" y="168" width="654" height="22" rx="4" fill="url(#gBeam)" stroke="#5b6778" stroke-width="1.5"/>
+              <rect x="236" y="174" width="654" height="4" fill="#eab308" opacity=".8"/>
+              <rect x="238" y="190" width="18" height="196" fill="#b3bfcd" stroke="#5f6e82" stroke-width="1.5"/>
+              <rect x="872" y="190" width="18" height="196" fill="#b3bfcd" stroke="#5f6e82" stroke-width="1.5"/>
+              <rect x="228" y="380" width="38" height="6" rx="2" fill="#8e9cb0"/><rect x="862" y="380" width="38" height="6" rx="2" fill="#8e9cb0"/>
+              <rect id="zSlide" x="408" y="190" width="16" height="8" fill="#95a2b4" stroke="#5b6778"/>
+
+              <!-- Cụm đầu trượt: 2 camera + đèn ring + gripper -->
+              <g id="head" transform="translate(420,196)">
+                <rect x="-46" y="0" width="92" height="12" rx="4" fill="url(#gPlate)" stroke="#5b6778" stroke-width="1.5"/>
+                <!-- Camera 1 -->
+                <rect x="-39" y="12" width="24" height="24" rx="4" fill="#3d4a5e" stroke="#1f2937" stroke-width="1.5"/>
+                <rect x="-35" y="16" width="16" height="5" rx="1.5" fill="#2a3546"/>
+                <circle cx="-27" cy="30" r="6.5" fill="#0b1220" stroke="#93c5fd" stroke-width="1.5"/>
+                <circle cx="-29" cy="28" r="1.6" fill="#bae6fd"/>
+                <ellipse id="halo1" class="halo" cx="-27" cy="47" rx="32" ry="13" fill="url(#gGlow)"/>
+                <rect id="ring1" class="ring" x="-44" y="38" width="34" height="7" rx="3" fill="#6b7280" stroke="#374151"/>
+                <polygon id="cone1" class="cone" points="-42,44 -12,44 -2,84 -52,84" fill="url(#gCone)"/>
+                <!-- Camera 2 -->
+                <rect x="15" y="12" width="24" height="24" rx="4" fill="#3d4a5e" stroke="#1f2937" stroke-width="1.5"/>
+                <rect x="19" y="16" width="16" height="5" rx="1.5" fill="#2a3546"/>
+                <circle cx="27" cy="30" r="6.5" fill="#0b1220" stroke="#93c5fd" stroke-width="1.5"/>
+                <circle cx="25" cy="28" r="1.6" fill="#bae6fd"/>
+                <ellipse id="halo2" class="halo" cx="27" cy="47" rx="32" ry="13" fill="url(#gGlow)"/>
+                <rect id="ring2" class="ring" x="10" y="38" width="34" height="7" rx="3" fill="#6b7280" stroke="#374151"/>
+                <polygon id="cone2" class="cone" points="12,44 42,44 52,84 2,84" fill="url(#gCone)"/>
+                <!-- Xi lanh + tay gắp NG -->
+                <rect x="-6" y="12" width="12" height="10" rx="2" fill="#64748b" stroke="#334155"/>
+                <rect id="gLeft" x="-12" y="22" width="5" height="36" rx="1.5" fill="#d7dee8" stroke="#64748b"/>
+                <rect id="gRight" x="7" y="22" width="5" height="36" rx="1.5" fill="#d7dee8" stroke="#64748b"/>
+                <rect id="heldProduct" x="-7" y="43" width="14" height="16" rx="2" fill="#f87171" stroke="#fecaca" stroke-width="1.2" visibility="hidden"/>
+              </g>
+              <g id="carriage" transform="translate(420,0)">
+                <rect x="-26" y="161" width="52" height="32" rx="6" fill="#2f4058" stroke="#7f93ad" stroke-width="1.5"/>
+                <circle cx="-17" cy="169" r="2.4" fill="#9fb3cc"/><circle cx="17" cy="169" r="2.4" fill="#9fb3cc"/>
+                <circle cx="-17" cy="184" r="2.4" fill="#9fb3cc"/><circle cx="17" cy="184" r="2.4" fill="#9fb3cc"/>
+              </g>
+              <!-- Lớp kính mờ phủ nhẹ -->
+              <rect x="118" y="134" width="784" height="252" fill="url(#gSheen)" pointer-events="none"/>
+            </g>
+
+            <!-- Nhãn chú thích nhỏ -->
+            <g font-size="9" fill="#7f97b8" font-weight="600">
+              <text x="398" y="583" text-anchor="middle" fill="#8ea5c4">TỦ ĐẾ 800 × 900 · 4 bánh xe + 4 chân đế (ảnh hinh-chieu-kich-thuoc.jpg)</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="machine-legend">
+          <span class="lg"><span class="sw" style="background:#6ea8e6"></span>Sản phẩm chờ kiểm tra</span>
+          <span class="lg"><span class="sw" style="background:#67e8f9"></span>Đang quét / chụp</span>
+          <span class="lg"><span class="sw" style="background:#34d399"></span>OK</span>
+          <span class="lg"><span class="sw" style="background:#f87171"></span>NG</span>
+          <span class="lg"><span class="sw" style="background:#d946ef"></span>Gá kẹp jig (màu tím như render)</span>
+          <span class="lg"><span class="sw" style="background:#eab308"></span>Đèn ring / dải ray</span>
+        </div>
+      </div>
+
+      <div class="cam-row">
+        <div class="card cam-card">
+          <div class="cam-head">
+            <span class="cam-name">CAMERA 1</span>
+            <span class="cam-model">Hikrobot MV-CU120-10UM · lens MVL-HY-15-65</span>
+            <span class="grow"></span>
+            <span class="cam-badge" id="cam1Badge">CHỜ TRIGGER</span>
+          </div>
+          <div class="cam-screen"><canvas id="cam1" width="640" height="360"></canvas><div class="cam-flash" id="cam1Flash"></div></div>
+          <div class="cam-foot"><span id="cam1Info">Chưa có ảnh — chờ PLC Trigger</span><span id="cam1Ms">— ms</span></div>
+        </div>
+        <div class="card cam-card">
+          <div class="cam-head">
+            <span class="cam-name">CAMERA 2</span>
+            <span class="cam-model">Hikrobot MV-CU120-10UM · lens MVL-HY-15-65</span>
+            <span class="grow"></span>
+            <span class="cam-badge" id="cam2Badge">CHỜ TRIGGER</span>
+          </div>
+          <div class="cam-screen"><canvas id="cam2" width="640" height="360"></canvas><div class="cam-flash" id="cam2Flash"></div></div>
+          <div class="cam-foot"><span id="cam2Info">Chưa có ảnh — chờ PLC Trigger</span><span id="cam2Ms">— ms</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột phải: sản lượng, kết quả gần nhất, nhật ký -->
+    <aside class="col col-right">
+      <div class="card">
+        <h2 class="card-title">Sản lượng <span class="grow"></span><button class="btn btn-sm" id="btnClearCounters" type="button">Xóa bộ đếm</button></h2>
+        <div class="tiles">
+          <div class="tile ok"><span class="k">OK</span><span class="v" id="cntOk">0</span></div>
+          <div class="tile ng"><span class="k">NG</span><span class="v" id="cntNg">0</span></div>
+          <div class="tile"><span class="k">Tổng kiểm tra</span><span class="v" id="cntTotal">0</span></div>
+          <div class="tile rate"><span class="k">Tỷ lệ OK</span><span class="v" id="cntRate">0.0%</span></div>
+        </div>
+        <div class="stat-foot">
+          <span>Jig đã kiểm tra: <b id="cntJigs">0</b></span>
+          <span>Chu kỳ gần nhất: <b id="cntCycle">—</b></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Kết quả gần nhất <span class="grow"></span><button class="btn btn-sm" id="btnGoResults" type="button">Xem tất cả →</button></h2>
+        <div class="tbl-wrap">
+          <table class="tbl" id="miniTable">
+            <thead><tr><th>#</th><th>Giờ</th><th>Jig·Ô</th><th class="num">H (mm)</th><th class="num">W (mm)</th><th>KQ</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="hint" id="miniEmpty">Chưa có kết quả. Kết quả từng sản phẩm sẽ hiện ở đây khi Vision đánh giá xong.</div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Nhật ký vận hành <span class="grow"></span><button class="btn btn-sm" id="btnClearLog" type="button">Xóa log</button></h2>
+        <div class="log" id="log"><div class="log-empty">Chưa có sự kiện.</div></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================= TAB 2: KẾT QUẢ ĐO ======================= -->
+<section id="tab-ketqua" class="tab-pane" role="tabpanel">
+  <div class="two-col">
+    <div class="card">
+      <h2 class="card-title">Bảng kết quả kiểm tra <span class="grow"></span>
+        <button class="btn btn-sm" id="btnExport" type="button">⬇ Xuất CSV</button>
+        <button class="btn btn-sm" id="btnClearResults" type="button">Xóa bảng &amp; bộ đếm</button>
+      </h2>
+      <div class="tbl-wrap tall">
+        <table class="tbl" id="fullTable">
+          <thead><tr><th>STT</th><th>Thời gian</th><th>Jig · Ô</th><th class="num">H hiển thị (mm)</th><th class="num">W hiển thị (mm)</th><th>Kết quả</th><th>Ghi chú</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="hint" id="resultsHint">Chưa có dữ liệu — bảng sẽ đầy dần khi máy chạy.</div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2 class="card-title">Thông số đánh giá (minh họa)</h2>
+        <div class="spec-grid">
+          <div class="spec-card">
+            <h4>Camera 1 · H</h4>
+            <div class="big">10.00 mm</div>
+            <div class="small">Dung sai ±0.10 · Offset +0.02</div>
+          </div>
+          <div class="spec-card">
+            <h4>Camera 2 · W</h4>
+            <div class="big">6.00 mm</div>
+            <div class="small">Dung sai ±0.08 · Offset −0.01</div>
+          </div>
+          <div class="spec-card">
+            <h4>Sản lượng</h4>
+            <div class="big" id="specTotal">0 SP</div>
+            <div class="small">Đã kiểm tra · <span id="specNg">0 NG</span></div>
+          </div>
+        </div>
+        <div class="formula">
+          <code>Giá trị hiển thị = Value (thô) + Offset</code><br>
+          <code>OK ⇔ (H ∈ [9.90 ; 10.10]) ∧ (W ∈ [5.92 ; 6.08])</code><br>
+          Sản phẩm NG nếu ít nhất một điểm đo nằm ngoài dung sai. Cách đánh giá, cộng Offset và xuất bảng theo từng sản phẩm lấy ý tưởng từ chương trình mẫu
+          <b>Actro Measurement</b> (<code>02-Actro Measurement/.../Services/InspectionController.cs</code>, <code>VisionRunner.cs</code>, <code>Models/ModelSpec.cs</code>).
+        </div>
+        <div class="hint">
+          Đây là <b>số đo minh họa</b> cho mô phỏng, không phải bài đo VisionMaster thật của HOYEON. Repo chưa có file bài đo, bảng dung sai hay tiêu chí OK/NG đã xác nhận của máy (xem <code>07-Huong-dan-AI/03-HOYEON-2611010/README.md</code>).
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Diễn giải kết quả</h2>
+        <div class="prose">
+          <ul>
+            <li><b>H (Camera 1)</b> — kích thước kiểm tra thứ nhất, minh họa cho hướng nhìn từ trên của camera 1.</li>
+            <li><b>W (Camera 2)</b> — kích thước kiểm tra thứ hai, minh họa cho camera 2. Cách hai camera chia vị trí/chụp là <code>TBD</code> trong hồ sơ HOYEON; mô phỏng cho 2 camera chụp lần lượt từng ô.</li>
+            <li><b>NG</b> → sản phẩm được cụm gắp (xi lanh <code>UNLD_CYL_UP/DN</code> + <code>GRIP_PRODUCT</code>) lấy khỏi jig và thả vào <b>khay NG</b>.</li>
+            <li><b>Dry run</b> → không có NG, bỏ qua bước gắp.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TAB 3: I/O & PLC ======================= -->
+<section id="tab-io" class="tab-pane" role="tabpanel">
+  <div class="io-grid">
+    <div class="col">
+      <div class="card">
+        <h2 class="card-title">Ngõ vào P0000–P000F <span class="card-title sub">— tên lấy từ ảnh I/O của hồ sơ HOYEON</span></h2>
+        <div class="tbl-wrap">
+          <table class="tbl" id="ioInTable">
+            <thead><tr><th>Địa chỉ</th><th>Tên trên ảnh I/O</th><th>Diễn giải trong mô phỏng</th><th class="num">LED</th><th class="num">Mức</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="hint">Bản demo trực tuyến không kèm ảnh I/O gốc; bảng trên đã tóm tắt tên ngõ vào P0000–P000F. Mức logic và diễn giải từng tín hiệu trong mô phỏng là quy ước minh họa, chưa đối chiếu DWG/PLC thật.</div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Ngõ ra &amp; bắt tay PC–PLC <span class="card-title sub">— mô phỏng, chưa có trong hồ sơ máy</span></h2>
+        <div class="tbl-wrap">
+          <table class="tbl" id="ioOutTable">
+            <thead><tr><th>Tín hiệu</th><th>Ý nghĩa trong mô phỏng</th><th class="num">LED</th><th class="num">Giá trị</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="hint">Repo không có Ladder PLC hay bảng ngõ ra của HOYEON; các tín hiệu trên là tên gọi minh họa cho hoạt động mô phỏng. Cụm bắt tay Vision lấy cảm hứng từ quy ước trong <code>Actro Measurement</code> (<code>PLC Trigger</code>, <code>Trigger Index</code>, <code>Vision Result 1/2</code>) nhưng <b>không phải</b> địa chỉ Modbus thật của máy.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2 class="card-title">Nguồn &amp; quy ước</h2>
+        <div class="prose">
+          <p><b>Ngõ vào</b> P0000–P000F chép nguyên tên từ ảnh danh sách I/O trong hồ sơ HOYEON: <code>EMG</code>, <code>START</code>, <code>STOP</code>, <code>AREA_SENSOR</code>, <code>JIG1_PRODUCT</code>, <code>JIG2_PRODUCT</code>, <code>UNLD_CYL_UP</code>, <code>UNLD_CYL_DN</code>, <code>GRIP_PRODUCT</code>, còn lại <code>SPARE</code>.</p>
+          <p><b>Nút nhấn</b> START/STOP là tín hiệu xung (nhấn nhả); EMG và AREA_SENSOR là trạng thái chốt (cần nhả/bỏ che rồi RESET).</p>
+          <p><b>JIG1_PRODUCT / JIG2_PRODUCT</b> trong mô phỏng = jig tương ứng đang ở vị trí cấp hàng và có sản phẩm.</p>
+          <p><b>UNLD_CYL_UP / UNLD_CYL_DN / GRIP_PRODUCT</b> phản ánh xi lanh nâng hạ và tay gắp NG (SMC MXQ12-30A-A93, MHZ2-10SK-M9N — BOM dòng 34–35) trong lúc gắp/thả.</p>
+        </div>
+        <div class="io-note">Bản demo trực tuyến không kèm ảnh I/O gốc và bản vẽ điện. Trang này chỉ mô phỏng logic tín hiệu; không dùng để suy mạch an toàn hay đấu dây.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TAB 4: HỒ SƠ MÁY ======================= -->
+<section id="tab-hoso" class="tab-pane" role="tabpanel">
+  <div class="card">
+    <h2 class="card-title">Máy HOYEON 2611010 — Standard Vision Inspection MC</h2>
+    <div class="prose">
+      <p>Trang mô phỏng này được dựng từ <b>hồ sơ thiết kế trong repo</b>: render 3D, hình chiếu kích thước, bảng linh kiện BOM, ảnh danh sách I/O và mô tả chức năng tham khảo trong <code>07-Huong-dan-AI/03-HOYEON-2611010/README.md</code>; cách tổ chức giao diện, bộ đếm, bảng kết quả và đánh giá dung sai tham khảo hai chương trình mẫu <b>PatroAlignTestCamAuto</b> (WPF) và <b>Actro Measurement</b> (WinForms).</p>
+      <p><b>Luồng mô phỏng (mang tính minh họa, không phải trình tự PLC đã xác nhận):</b> cấp sản phẩm lên jig tại vị trí LOAD → jig chạy vào vùng kiểm tra → gantry đưa đầu 2 camera + đèn ring tới từng ô, chụp lần lượt Camera 1 (H) và Camera 2 (W) → Vision đánh giá theo Spec ± Tolerance → sản phẩm NG được cụm gắp lấy khỏi jig và thả vào khay NG → jig ra vị trí DỠ HÀNG, jig còn lại vào vị trí cấp hàng. Hai jig luân phiên nhau.</p>
+      <p><b>Giới hạn:</b> repo <u>chưa có</u> source PLC/Ladder, file bài đo Vision, bảng I/O ngõ ra hay trình tự chuẩn của máy HOYEON. Vì vậy mọi thông số đo (10.00 ± 0.10 mm; 6.00 ± 0.08 mm), đường đi trục, cách chia 2 camera, khay NG và tín hiệu ngõ ra trong trang này chỉ là <b>mô phỏng minh họa</b> — không dùng để đấu dây hay chạy máy thật.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Bộ ảnh render thiết kế <span class="card-title sub">— không kèm trong bản demo trực tuyến</span></h2>
+    <div class="io-note" style="margin-top:4px">Bản demo trực tuyến công khai không kèm thư viện 12 ảnh render, hình chiếu kích thước và ảnh I/O gốc. Bản đầy đủ (có thư viện ảnh và lightbox) nằm trong repo hồ sơ nội bộ: sau khi clone repo, mở trực tiếp <code>08-Mo-phong-HOYEON/index.html</code> hoặc nhấp đúp <code>Mo-mo-phong.bat</code>.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Linh kiện chính <span class="card-title sub">— trích BOM: 05-BOM/NG-JIG-linh-kien.tsv</span></h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Nhóm</th><th>Linh kiện</th><th>Model</th><th>Hãng</th><th class="num">SL</th><th>Vai trò trong mô phỏng</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="4">MOVE JIG</td><td>Servo motor</td><td>ELM0H-0200FA40F</td><td>Leadshine</td><td class="num">1</td><td>Trục di chuyển jig trên ray</td></tr>
+          <tr><td>Servo drive</td><td>L5N-400S</td><td>Leadshine</td><td class="num">1</td><td>Điều khiển servo trục jig</td></tr>
+          <tr><td>Body robot</td><td>DMTH8-L10-450-BR-MT100-C4</td><td>DM-ROBOT</td><td class="num">1</td><td>Ray trượt jig (hành trình 450 mm)</td></tr>
+          <tr><td>Sensor</td><td>E-MSMLS63N-2M</td><td>MISUMI</td><td class="num">2</td><td>Cảm biến vị trí jig</td></tr>
+          <tr><td rowspan="8">VISION + UNLOAD NG</td><td>Camera</td><td>MV-CU120-10UM</td><td>Hikrobot</td><td class="num">2</td><td>Camera 1 &amp; Camera 2 (khung camera, kết quả H/W)</td></tr>
+          <tr><td>Đèn</td><td>MV-LCDS-H-30-30-W</td><td>Hikrobot</td><td class="num">2</td><td>Đèn ring 1 &amp; 2 (bật luân phiên khi chụp)</td></tr>
+          <tr><td>Ống kính</td><td>MVL-HY-15-65</td><td>Hikrobot</td><td class="num">2</td><td>—</td></tr>
+          <tr><td>Dimmer</td><td>MV-LE200-48W24-2D</td><td>Hikrobot</td><td class="num">1</td><td>Điều khiển cường độ đèn</td></tr>
+          <tr><td>Servo motor</td><td>ELM0H-0200FA60E / ELM0H-0400FA60F</td><td>Leadshine</td><td class="num">2</td><td>Trục gantry X (300 mm) và trục Z (150 mm)</td></tr>
+          <tr><td>Body robot</td><td>DMTH8-L10-150-BC-MT200B-C4 · DMTH12-L10-300-BR-MT400-C4</td><td>DM-ROBOT</td><td class="num">2</td><td>Cụm trục ngang và trục đứng của gantry</td></tr>
+          <tr><td>Cylinder</td><td>MXQ12-30A-A93</td><td>SMC</td><td class="num">1</td><td>Xi lanh nâng hạ đầu gắp NG (UNLD_CYL_UP/DN)</td></tr>
+          <tr><td>Cylinder (gripper)</td><td>MHZ2-10SK-M9N</td><td>SMC</td><td class="num">1</td><td>Tay gắp sản phẩm NG (GRIP_PRODUCT)</td></tr>
+          <tr><td rowspan="4">FRAME</td><td>Đèn tháp</td><td>KG-LTLV2G</td><td>KG-AUTO</td><td class="num">1</td><td>Tháp đèn 3 màu trên nóc</td></tr>
+          <tr><td>Area sensor</td><td>BWP20-08</td><td>AUTONICS</td><td class="num">1</td><td>Cảm biến vùng nguy hiểm AREA_SENSOR (P0003)</td></tr>
+          <tr><td>Màn hình</td><td>HP E24T G5 23.8" · Tysso TS-17TB</td><td>HP</td><td class="num">1</td><td>Màn hình vận hành gắn tay đòn</td></tr>
+          <tr><td>Emergency switch</td><td>Ø16</td><td>KG-AUTO</td><td class="num">2</td><td>Nút dừng khẩn cấp EMG (P0000)</td></tr>
+          <tr><td rowspan="2">C-BOX</td><td>PLC CPU</td><td>XBM-DN32S</td><td>LS</td><td class="num">1</td><td>Điều khiển trình tự (mô phỏng)</td></tr>
+          <tr><td>Nguồn 24VDC</td><td>RS-100-24</td><td>OMRON</td><td class="num">1</td><td>Nguồn tủ điều khiển</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hint">Bảng rút gọn từ <code>05-BOM/NG-JIG-linh-kien.tsv</code> (file TSV lấy giá trị ô của tab <code>NG-JIG</code> trong workbook Excel gốc). Đối chiếu dòng Excel gốc khi cần ghi chú/hình.</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Nguồn tham chiếu đã dùng</h2>
+    <div class="prose">
+      <ul>
+        <li><code>03-Hinh-anh/HOYEON-2611010/*.jpg</code>, <code>image.png</code> — render thiết kế, hình chiếu kích thước và ảnh danh sách ngõ vào (không kèm trong bản demo trực tuyến).</li>
+        <li><code>05-BOM/NG-JIG-linh-kien.tsv</code> — linh kiện, model, hãng, số lượng.</li>
+        <li><code>07-Huong-dan-AI/03-HOYEON-2611010/README.md</code> — chức năng cụm, sơ đồ hoạt động tham khảo, bảng I/O nhìn thấy trên ảnh, các điểm <code>TBD</code>.</li>
+        <li><code>01-PatroAlignTestCamAuto/.../AutoRun/AutoRunning.cs</code>, <code>AutoXYA.cs</code>, <code>AutoXTransfer.cs</code> — ý tưởng START/STOP giữ tiến độ, jig/kẹp/test, khay OK/NG, Dry run, bộ đếm.</li>
+        <li><code>02-Actro Measurement/.../README.md</code>, <code>Services/InspectionController.cs</code>, <code>VisionRunner.cs</code> — ý tưởng trigger, đánh giá Value + Offset theo Spec ± Tolerance, bảng kết quả mỗi sản phẩm, IO signals và CSV.</li>
+        <li><code>03-Hinh-anh/HMI/patro-main-offline.png</code>, <code>actro-main-offline.png</code> — phong cách bố trí HMI tham khảo.</li>
+      </ul>
+      <p>Không có thông tin nào trong trang này được lấy từ PLC/Ladder hay cấu hình Vision thật của HOYEON vì kho chưa có các tệp đó.</p>
+    </div>
+  </div>
+</section>
+
+<div class="footnote">
+  <b>HOYEON 2611010 — bản demo mô phỏng.</b> Trang HTML tĩnh, không kết nối PLC/camera/servo thật, không gửi dữ liệu ra ngoài. Trình tự, thông số đo và tín hiệu ngõ ra là minh họa theo hồ sơ thiết kế; không dùng để đấu dây hoặc vận hành máy thật.
+</div>
+
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh hồ sơ">
+  <img id="lightboxImg" src="" alt="">
+  <div class="cap" id="lightboxCap"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
