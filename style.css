@@ -321,6 +321,14 @@ select:focus { border-color: var(--cyan); }
   overflow: hidden;
 }
 .machine-wrap svg { display: block; width: 100%; height: auto; max-height: 62vh; }
+.machine-wrap svg[hidden] { display: none; }
+.machine-views { display: flex; gap: 6px; margin: 8px 0; }
+.machine-views .btn { padding: 6px 12px; min-height: 30px; }
+.machine-views [aria-pressed="true"] { color: #dff6ff; background: #153653; border-color: #5798bf; }
+.motion-note { margin: 7px 0 0; font-size: 11.5px; color: var(--muted); }
+#motionView text { font: 650 14px "Segoe UI", system-ui, sans-serif; }
+#motionView #motionCam1.on, #motionView #motionCam2.on { fill: #67e8f9; }
+#motionGrip.holding { fill: #fb7185; }
 .machine-legend {
   display: flex; flex-wrap: wrap; gap: 6px 14px;
   margin-top: 8px; font-size: 11.5px; color: var(--muted);
@@ -339,8 +347,8 @@ select:focus { border-color: var(--cyan); }
 #machine #areaBeam { transition: stroke .1s, opacity .1s, stroke-width .1s; }
 #machine #areaBeam.blocked { stroke: #f87171; stroke-width: 3; opacity: .95; }
 #machine #areaLabel.blocked { fill: #fecaca; }
-#machine .scan-ring { opacity: 0; transition: opacity .1s; pointer-events: none; }
-#machine .scan-ring.on { opacity: 1; }
+.scan-ring { opacity: 0; transition: opacity .1s; pointer-events: none; }
+.scan-ring.on { opacity: 1; }
 #machine .jig-label-bg { transition: stroke .15s, fill .15s; }
 #machine .jig.active .jig-label-bg { stroke: #5eead4; fill: #0f3a3f; }
 #machine .tower-lamp { transition: opacity .12s; }
@@ -511,7 +519,6 @@ table.tbl tr.row-ng td { background: rgba(248, 113, 113, .06); }
   .col-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .col-controls .card { margin-top: 0; }
   .two-col, .io-grid { grid-template-columns: 1fr; }
-  .machine-wrap svg { max-height: none; }
 }
 @media (max-width: 860px) {
   .col-controls, .cam-row, .io-tables, .spec-grid { grid-template-columns: 1fr; }

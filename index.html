@@ -76,9 +76,9 @@
         <div class="field">
           <div class="field-top"><label for="selPattern">Kiểu cấp sản phẩm lên jig</label></div>
           <select id="selPattern">
-            <option value="full">Đủ 6 sản phẩm / jig</option>
+            <option value="full">Đủ 8 sản phẩm / jig</option>
             <option value="random">Ngẫu nhiên (có ô trống)</option>
-            <option value="half">3 sản phẩm / jig</option>
+            <option value="half">4 sản phẩm / jig</option>
           </select>
         </div>
         <button class="btn btn-toggle" id="btnDry" type="button" aria-pressed="false">
@@ -112,9 +112,100 @@
         </div>
         <div class="progress" id="progress"><i></i></div>
 
+        <div class="machine-views" role="group" aria-label="Góc nhìn máy">
+          <button type="button" class="btn" aria-controls="motionView" aria-pressed="true">Nhìn từ trên</button>
+          <button type="button" class="btn" aria-controls="machine" aria-pressed="false">Toàn máy</button>
+        </div>
         <div class="machine-wrap">
-          <svg id="machine" viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ máy HOYEON 2611010: tủ đế, khung kính, ray chuyển 2 jig, gantry 2 camera, cụm gắp NG và khay NG">
+          <svg id="motionView" viewBox="0 0 650 550" role="img" aria-label="Nhìn từ trên: người đặt và lấy khay ở mặt trước; ray Y chuyển khay đến trạm đo; đầu camera chạy theo X và nâng hạ theo Z">
             <defs>
+              <marker id="axis-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="#dcecff"/>
+              </marker>
+              <pattern id="deck-holes" width="8" height="8" patternUnits="userSpaceOnUse">
+                <rect width="8" height="8" fill="#448083"/><circle cx="4" cy="4" r="2.4" fill="#1e3c45"/>
+              </pattern>
+              <pattern id="tray-bands" width="20" height="23" x="-80" y="20" patternUnits="userSpaceOnUse">
+                <rect x="2" y="2" width="16" height="17" rx="2" fill="#263743" stroke="#bcc8cd"/>
+              </pattern>
+              <g id="tray-frame">
+                <rect x="-91" y="-22" width="182" height="134" rx="6" fill="#788994" stroke="#b8c8cf" stroke-width="2"/>
+                <rect x="-80" y="20" width="160" height="92" fill="url(#tray-bands)"/>
+                <rect x="-86" y="-20" width="172" height="40" rx="5" fill="#a53f4b" stroke="#ed7a80"/>
+                <path d="M-91-22h12v8h-12z M79-22h12v8H79z M-91 104h12v8h-12z M79 104h12v8H79z" fill="#d38ab5"/>
+              </g>
+              <path id="operator-glove" d="M-10 33v-12l-5-11a4 4 0 0 1 7-3l3 5V-4a3 3 0 0 1 6 0v9l2-8a3 3 0 0 1 6 1l-1 8 3-4a3 3 0 0 1 5 3l-3 7 2-2a3 3 0 0 1 4 4l-7 11v8z"
+                    fill="#e4b376" stroke="#493322" stroke-width="1.6"/>
+              <g id="tray-hands">
+                <use href="#operator-glove" transform="translate(-85,37) rotate(25)"/>
+                <use href="#operator-glove" transform="translate(85,37) scale(-1,1) rotate(25)"/>
+              </g>
+            </defs>
+            <rect x="109" y="56" width="465" height="381" rx="14" fill="#465c6e" stroke="#91aabd" stroke-width="2"/>
+            <path d="M124 75h435v346H124z" fill="#597185" stroke="#8398aa"/>
+            <rect x="163" y="268" width="81" height="116" rx="5" fill="url(#deck-holes)" stroke="#7eb1b4"/>
+            <rect x="396" y="268" width="81" height="116" rx="5" fill="url(#deck-holes)" stroke="#7eb1b4"/>
+            <rect x="286" y="75" width="68" height="343" rx="6" fill="#253642" stroke="#94a7b4"/>
+            <path d="M300 77v337m40-337v337" stroke="#adc0cd" stroke-width="5"/>
+            <path d="M320 77v337" stroke="#859eae" stroke-width="3"/>
+            <rect x="256" y="321" width="128" height="96" rx="5" fill="none" stroke="#dae6ed" stroke-width="2" stroke-dasharray="5 4"/>
+            <rect x="243" y="435" width="154" height="92" rx="6" fill="#33495c" stroke="#829bad"/>
+            <rect x="512" y="435" width="92" height="54" rx="6" fill="#33495c" stroke="#829bad"/>
+            <g fill="#c2ccd3" stroke="#425766" stroke-width="2">
+              <rect x="142" y="149" width="411" height="45" rx="7"/>
+              <rect x="147" y="147" width="21" height="50" rx="4"/><rect x="527" y="147" width="21" height="50" rx="4"/>
+            </g>
+            <path d="M158 171h377" stroke="#5e7485" stroke-width="6"/>
+            <path d="M175 54h398" stroke="#7dd3fc" stroke-width="3" marker-start="url(#axis-arrow)" marker-end="url(#axis-arrow)"/>
+            <text x="374" y="44" fill="#bae6fd" text-anchor="middle">X · Đầu camera chạy ngang</text>
+            <path d="M141 216v120" stroke="#fbbf24" stroke-width="3" marker-start="url(#axis-arrow)" marker-end="url(#axis-arrow)"/>
+            <text x="128" y="277" fill="#fde68a" text-anchor="middle" transform="rotate(-90 128 277)">Y · Ray chuyển khay</text>
+            <g fill="#dcecff" text-anchor="end">
+              <text x="97" y="220">Vision</text>
+              <text x="97" y="336">Gá đặt / lấy</text>
+              <text x="97" y="353">bằng tay</text>
+            </g>
+            <path d="M108 216h146m-146 120h146" stroke="#cddbe3" stroke-dasharray="4 5" opacity=".65"/>
+            <g id="motionJig1" class="motion-jig">
+              <use href="#tray-frame"/>
+              <use href="#jig1-face" transform="translate(0,-327)"/>
+              <use id="motionHands" href="#tray-hands" visibility="hidden"/>
+            </g>
+            <g id="motionNg">
+              <use href="#ngTrayBody" transform="translate(51.2,-209.4) scale(.64,1.3)"/>
+              <use id="motionNgHands" href="#tray-hands" transform="translate(558,195) scale(.42)" visibility="hidden"/>
+            </g>
+            <text x="558" y="258" fill="#fecaca" text-anchor="middle">NG mô phỏng</text>
+            <g id="motionHead">
+              <rect x="-24" y="154" width="48" height="34" rx="5" fill="#25394c" stroke="#bce7fb" stroke-width="2"/>
+              <path d="M0 187v30" stroke="#d6e4ee" stroke-width="5"/>
+              <rect x="-28" y="199" width="56" height="23" rx="4" fill="#233546" stroke="#b6c2cc"/>
+              <circle id="motionCam1" cx="-17.28" cy="216" r="6" fill="#131e28" stroke="#7dd3fc"/>
+              <circle id="motionCam2" cx="17.28" cy="216" r="6" fill="#131e28" stroke="#7dd3fc"/>
+              <circle id="motionGrip" cy="216" r="3" fill="#c8d3dc"/>
+            </g>
+            <g fill="#dbcdff" text-anchor="middle">
+              <text x="611" y="151">Z</text>
+              <text x="611" y="171">Nâng / hạ</text>
+              <text x="611" y="200">Nâng</text>
+              <path d="M611 214v86" stroke="#c4a5ff" stroke-width="3" marker-start="url(#axis-arrow)" marker-end="url(#axis-arrow)"/>
+              <rect id="motionZ" x="597" y="217" width="28" height="12" rx="4" fill="#c4a5ff" stroke="#f0e9ff"/>
+              <text x="611" y="324">Hạ</text>
+              <text x="611" y="348">Nhìn cạnh</text>
+            </g>
+            <text x="340" y="19" text-anchor="middle" fill="#d1deea">SAU MÁY</text>
+            <text x="235" y="472" text-anchor="end" fill="#d1deea">Bàn đặt khay</text>
+            <text x="340" y="544" text-anchor="middle" fill="#d1deea">TRƯỚC MÁY · phía người vận hành</text>
+            <g id="motionArea" visibility="hidden">
+              <path d="M166 419h351" stroke="#fb7185" stroke-width="4" stroke-dasharray="6 5"/>
+              <text x="516" y="409" text-anchor="end" fill="#fff1f2">AREA_SENSOR bị che</text>
+            </g>
+          </svg>
+          <svg id="machine" hidden viewBox="155 25 665 816" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô hình HOYEON 2611010 theo render thiết kế: tủ đứng, khung kính và màn hình trước">
+            <defs>
+              <clipPath id="cabinet-transfer-edge">
+                <rect x="0" y="0" width="930" height="480"/>
+              </clipPath>
               <linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#dccb81"/><stop offset="1" stop-color="#b7a453"/>
               </linearGradient>
@@ -136,11 +227,6 @@
               <linearGradient id="gInterior" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#0f2436"/><stop offset="1" stop-color="#0b1a2a"/>
               </linearGradient>
-              <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#9be7f0" stop-opacity=".10"/>
-                <stop offset=".45" stop-color="#9be7f0" stop-opacity=".02"/>
-                <stop offset="1" stop-color="#9be7f0" stop-opacity=".07"/>
-              </linearGradient>
               <linearGradient id="gCone" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#fde047" stop-opacity=".62"/>
                 <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
@@ -154,76 +240,60 @@
               </linearGradient>
             </defs>
 
-            <!-- Bóng đổ chân máy -->
-            <ellipse cx="505" cy="600" rx="430" ry="13" fill="#02060c" opacity=".6"/>
-
-            <!-- Tủ đế -->
-            <g id="cabinet">
-              <rect x="110" y="400" width="800" height="166" rx="4" fill="url(#gBase)" stroke="#6b5e2c" stroke-width="1.5"/>
-              <rect x="110" y="400" width="800" height="18" fill="#c8b766" opacity=".9"/>
-              <rect x="122" y="424" width="372" height="128" rx="3" fill="#d5c374" stroke="#8f7f42"/>
-              <rect x="506" y="424" width="372" height="128" rx="3" fill="#d5c374" stroke="#8f7f42"/>
-              <!-- tay nắm -->
-              <rect x="468" y="466" width="10" height="38" rx="3" fill="#c3ccd6" stroke="#5f6b7a"/>
-              <rect x="522" y="466" width="10" height="38" rx="3" fill="#c3ccd6" stroke="#5f6b7a"/>
-              <!-- bản lề -->
-              <rect x="126" y="434" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
-              <rect x="126" y="524" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
-              <rect x="861" y="434" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
-              <rect x="861" y="524" width="9" height="18" rx="1.5" fill="#a3aebb" stroke="#5f6b7a"/>
-              <!-- tem + hộp nút trên cửa -->
-              <rect x="654" y="456" width="76" height="52" rx="3" fill="#aab3bd" stroke="#6d7783"/>
-              <line x1="662" y1="468" x2="720" y2="468" stroke="#7d8894" stroke-width="2"/>
-              <line x1="662" y1="477" x2="708" y2="477" stroke="#7d8894" stroke-width="2"/>
-              <line x1="662" y1="486" x2="716" y2="486" stroke="#7d8894" stroke-width="2"/>
-              <rect x="752" y="512" width="64" height="26" rx="2" fill="#1e2937" stroke="#4b5563"/>
-              <circle cx="762" cy="520" r="2.6" fill="#22c55e"/><circle cx="770" cy="520" r="2.6" fill="#f59e0b"/>
-              <circle cx="762" cy="530" r="2.6" fill="#38bdf8"/><circle cx="770" cy="530" r="2.6" fill="#ef4444"/>
+            <!-- Cabinet, tabletop and protective enclosure, viewed from the front-right. -->
+            <ellipse cx="493" cy="820" rx="327" ry="18" fill="#03070e" opacity=".62"/>
+            <g fill="#a6b5c1" stroke="#384957" stroke-width="2">
+              <path d="M252 750h12v51h-12zM652 750h12v51h-12zM758 692h12v52h-12z"/>
+              <ellipse cx="258" cy="805" rx="23" ry="7"/><ellipse cx="658" cy="805" rx="23" ry="7"/>
+              <ellipse cx="764" cy="748" rx="21" ry="6"/>
+              <path d="M247 789h22l5 12h-32zM647 789h22l5 12h-32zM754 733h20l5 12h-30z"/>
             </g>
-
-            <!-- Bánh xe & chân đế -->
-            <g id="feet">
-              <rect x="126" y="566" width="8" height="16" fill="#94a3b8"/>
-              <rect x="104" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
-              <rect x="158" y="566" width="24" height="9" fill="#64748b"/>
-              <circle cx="170" cy="582" r="13" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-              <circle cx="170" cy="582" r="5" fill="#64748b"/>
-              <rect x="848" y="566" width="8" height="16" fill="#94a3b8"/>
-              <rect x="822" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
-              <rect x="826" y="566" width="24" height="9" fill="#64748b"/>
-              <circle cx="838" cy="582" r="13" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-              <circle cx="838" cy="582" r="5" fill="#64748b"/>
-              <rect x="892" y="566" width="8" height="16" fill="#94a3b8"/>
-              <rect x="872" y="582" width="52" height="10" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+            <g fill="#29343b" stroke="#92a1aa" stroke-width="3">
+              <circle cx="309" cy="789" r="13"/><circle cx="610" cy="789" r="13"/>
+              <path d="M297 764h17l6 15-11 10zM598 764h17l6 15-11 10z" fill="#677783"/>
             </g>
-
-            <!-- Mặt bàn -->
-            <rect x="72" y="386" width="876" height="14" rx="3" fill="url(#gTable)" stroke="#6b7a8d"/>
-
-            <!-- Khung bảo vệ phía sau cơ cấu -->
-            <g id="enclosure-back">
-              <rect x="118" y="134" width="784" height="252" fill="url(#gInterior)"/>
-              <rect x="118" y="134" width="784" height="252" fill="rgba(126,214,224,.05)" stroke="rgba(140,225,235,.28)"/>
-              <line x1="640" y1="134" x2="640" y2="386" stroke="rgba(140,225,235,.16)" stroke-width="2"/>
-              <line x1="118" y1="262" x2="902" y2="262" stroke="rgba(140,225,235,.10)" stroke-width="2"/>
+            <path d="M680 564l104-59v215l-104 53z" fill="#9e8e52" stroke="#51472c" stroke-width="2"/>
+            <path d="M697 575l72-41v175l-72 38z" fill="#b2a064" stroke="#655636" stroke-width="2"/>
+            <path d="M709 610l17-9m18-10 15-8" stroke="#d3dbe1" stroke-width="5" stroke-linecap="round"/>
+            <rect x="238" y="548" width="444" height="224" fill="url(#gBase)" stroke="#61532d" stroke-width="2"/>
+            <path d="M256 568h409v19H256zM256 744h409v15H256z" fill="#b6a465" stroke="#756635" stroke-width="2"/>
+            <path d="M258 589h201v155H258zM461 589h202v155H461z" fill="#e2d38e" stroke="#776837" stroke-width="2"/>
+            <g fill="#a3afba" stroke="#4a5864" stroke-width="2">
+              <rect x="435" y="645" width="12" height="31" rx="3"/><rect x="474" y="645" width="12" height="31" rx="3"/>
+              <rect x="250" y="606" width="16" height="16" rx="2"/><rect x="250" y="711" width="16" height="16" rx="2"/>
+              <rect x="655" y="606" width="16" height="16" rx="2"/><rect x="655" y="711" width="16" height="16" rx="2"/>
+              <rect x="570" y="662" width="54" height="33" rx="3"/>
             </g>
+            <rect x="585" y="705" width="38" height="22" rx="2" fill="#243238"/>
+            <path d="M590 711h28m-28 5h28m-28 5h28" stroke="#82939a" stroke-width="1.4"/>
 
-            <!-- Thân trên: dầm trên, cột, hộp kỹ thuật, tháp đèn, màn hình -->
-            <g id="upper-frame">
-              <rect x="86" y="110" width="828" height="24" rx="4" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
-              <rect x="86" y="128" width="22" height="260" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
-              <rect x="892" y="128" width="22" height="260" fill="url(#gFrame)" stroke="#6b5e2c" stroke-width="1.5"/>
-              <!-- hộp kỹ thuật trên nóc -->
-              <rect x="320" y="60" width="360" height="50" rx="5" fill="#59616d" stroke="#2b323b" stroke-width="1.5"/>
-              <rect x="336" y="55" width="328" height="10" rx="4" fill="#6b7480" stroke="#2b323b"/>
-              <line x1="430" y1="60" x2="430" y2="110" stroke="#424a55" stroke-width="2"/>
-              <line x1="570" y1="60" x2="570" y2="110" stroke="#424a55" stroke-width="2"/>
-            </g>
+            <path d="M216 530l108-59h467l-105 59z" fill="#bfccd6" stroke="#6b7a8d" stroke-width="2"/>
+            <path d="M686 530l105-59v18l-105 59z" fill="#7b8d9d" stroke="#5a6976" stroke-width="2"/>
+            <path d="M216 530h470v18H216z" fill="url(#gTable)" stroke="#697987" stroke-width="2"/>
+
+            <path d="M678 207l103-60v325l-103 59z" fill="#314f4c" stroke="#655937" stroke-width="2"/>
+            <path d="M692 225l74-43v281l-74 42z" fill="#456c64" stroke="#a69b68" stroke-width="5"/>
+            <path d="M700 349l57-85m-57 155 57-85" stroke="#8eb6a2" stroke-width="3" opacity=".4"/>
+            <path d="M238 207l100-63h443l-103 63z" fill="#dccb82" stroke="#716239" stroke-width="2"/>
+            <path d="M294 166l75-52h320l-82 52z" fill="#78818a" stroke="#3b4650" stroke-width="2"/>
+            <path d="M607 166l82-52v32l-82 52z" fill="#424a50" stroke="#303943" stroke-width="2"/>
+            <path d="M294 166h313v32H294z" fill="#68747d" stroke="#384650" stroke-width="2"/>
+            <path d="M350 153l42-27h235l-43 27z" fill="#8d959c" stroke="#4a5660" stroke-width="2"/>
+            <path d="M238 207h442v25H238zM238 229h17v300h-17zM663 229h17v300h-17z"
+                  fill="url(#gFrame)" stroke="#655937" stroke-width="2"/>
+            <path d="M255 232h408v259H255z" fill="url(#gInterior)" stroke="#75683f" stroke-width="2"/>
+            <path d="M264 241h182v153H264zM453 241h201v153H453z" fill="#6f9c88" fill-opacity=".33" stroke="#796c42" stroke-width="4"/>
+            <path d="M453 239v117M266 367l85-108m134 112 88-107" stroke="#a0bcb0" stroke-width="3" opacity=".38"/>
+            <path d="M276 444h369v54H276z" fill="#53646a" stroke="#344755" stroke-width="2"/>
+            <path d="M287 455h347m-347 10h347m-347 10h347m-347 10h347" stroke="#202e35" stroke-width="4" stroke-dasharray="13 5"/>
+            <path d="M292 204v-13m-6 0h12m-18-2h24v-38a12 12 0 0 0-24 0z" fill="#5e977a" stroke="#285d4f" stroke-width="2"/>
+            <path d="M281 154h22m-22 12h22m-22 12h22" stroke="#b1d8a7" stroke-width="2"/>
+            <path d="M269 216h99" stroke="#f0e4a9" stroke-width="3"/>
 
             <!-- Tháp đèn tín hiệu -->
-            <g id="tower">
-              <rect x="146" y="102" width="28" height="8" rx="2" fill="#4b5563"/>
-              <rect x="154" y="94" width="12" height="10" fill="#64748b"/>
+            <g id="tower" transform="translate(504,20) scale(.85)">
+              <rect x="146" y="215" width="28" height="8" rx="2" fill="#4b5563"/>
+              <rect x="157" y="97" width="6" height="121" fill="#b7c2c9" stroke="#596673"/>
               <ellipse id="towerGreenHalo" class="halo" cx="160" cy="90" rx="34" ry="20" fill="#22c55e" opacity="0"/>
               <ellipse id="towerYellowHalo" class="halo" cx="160" cy="67" rx="34" ry="20" fill="#facc15" opacity="0"/>
               <ellipse id="towerRedHalo" class="halo" cx="160" cy="45" rx="34" ry="20" fill="#ef4444" opacity="0"/>
@@ -234,9 +304,9 @@
             </g>
 
             <!-- Màn hình HMI gắn tay đòn bên phải -->
-            <g id="monitor">
-              <line x1="862" y1="92" x2="902" y2="112" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
-              <circle cx="902" cy="112" r="6" fill="#94a3b8" stroke="#475569"/>
+            <g id="monitor" transform="translate(-223,137) rotate(6,796,94)">
+              <line x1="859" y1="112" x2="930" y2="79" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="930" cy="79" r="6" fill="#94a3b8" stroke="#475569"/>
               <rect x="726" y="48" width="140" height="90" rx="7" fill="#1c2633" stroke="#4a5a70" stroke-width="2"/>
               <rect x="734" y="56" width="124" height="68" rx="3" fill="url(#gScreen)"/>
               <rect x="734" y="56" width="124" height="16" rx="3" fill="rgba(8,24,40,.55)"/>
@@ -246,90 +316,75 @@
             </g>
 
             <!-- Hộp nút trên cột trước (trang trí) -->
-            <g id="button-boxes">
-              <rect x="60" y="238" width="32" height="96" rx="4" fill="#cbb96c" stroke="#6b5e2c" stroke-width="1.5"/>
+            <g id="button-boxes" transform="translate(210,231) scale(.54,.84)">
+              <rect x="60" y="238" width="32" height="96" rx="4" fill="#343d40" stroke="#bdad72" stroke-width="1.5"/>
               <circle cx="76" cy="252" r="6" fill="#22c55e" stroke="#14532d"/><circle cx="76" cy="268" r="4.5" fill="#1f2937"/>
               <circle cx="76" cy="283" r="4.5" fill="#1f2937"/><circle cx="76" cy="304" r="7.5" fill="#dc2626" stroke="#7f1d1d"/>
-              <rect x="908" y="238" width="32" height="96" rx="4" fill="#cbb96c" stroke="#6b5e2c" stroke-width="1.5"/>
+              <rect x="908" y="238" width="32" height="96" rx="4" fill="#343d40" stroke="#bdad72" stroke-width="1.5"/>
               <circle cx="924" cy="252" r="6" fill="#22c55e" stroke="#14532d"/><circle cx="924" cy="268" r="4.5" fill="#1f2937"/>
               <circle cx="924" cy="283" r="4.5" fill="#1f2937"/><circle cx="924" cy="304" r="7.5" fill="#dc2626" stroke="#7f1d1d"/>
             </g>
 
-            <!-- Nhãn khu vực -->
-            <g id="station-chips" font-size="10.5" font-weight="700" text-anchor="middle">
-              <rect x="46" y="140" width="124" height="20" rx="10" fill="rgba(14,116,144,.22)" stroke="rgba(56,189,248,.5)"/>
-              <text x="108" y="154" fill="#bae6fd">① CẤP JIG · LOAD</text>
-              <rect x="336" y="140" width="168" height="20" rx="10" fill="rgba(20,83,45,.3)" stroke="rgba(52,211,153,.55)"/>
-              <text x="420" y="154" fill="#bbf7d0">② KIỂM TRA VISION</text>
-              <rect x="566" y="140" width="148" height="20" rx="10" fill="rgba(120,53,15,.28)" stroke="rgba(251,191,36,.5)"/>
-              <text x="640" y="154" fill="#fde68a">③ DỠ HÀNG · OK</text>
-            </g>
-
+            <g transform="translate(172,277) scale(.63,.65)">
             <!-- Cảm biến vùng nguy hiểm AREA_SENSOR -->
             <g id="areaSensor">
-              <line id="areaBeam" x1="212" y1="150" x2="212" y2="386" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 6" opacity=".38"/>
-              <text id="areaLabel" x="220" y="147" font-size="9" font-weight="700" fill="#5eead4" letter-spacing=".5">AREA_SENSOR · P0003</text>
+              <line id="areaBeam" x1="126" y1="222" x2="126" y2="386" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 6" opacity=".38"/>
+              <text id="areaLabel" x="134" y="221" font-size="15" font-weight="700" fill="#5eead4" letter-spacing=".5">P0003</text>
             </g>
 
             <!-- Cơ cấu bên trong -->
             <g id="mechanisms">
-              <!-- Ray dẫn hướng jig: làn sau (JIG 2) + làn trước (JIG 1) -->
+              <!-- Shuttle rails in the cabinet projection. -->
               <rect x="18" y="320" width="900" height="9" rx="4" fill="#334155" stroke="#1f2a3a" opacity=".85"/>
               <rect x="22" y="324" width="892" height="2.4" rx="1.2" fill="#cbd5e1" opacity=".35"/>
               <rect x="18" y="350" width="900" height="10" rx="4" fill="#3d4a5c" stroke="#1f2a3a"/>
-              <rect x="22" y="354" width="892" height="3" rx="1.5" fill="#eab308" opacity=".85"/>
+              <rect x="22" y="354" width="892" height="3" rx="1.5" fill="#909faa" opacity=".85"/>
               <rect x="214" y="360" width="16" height="26" fill="#9aa7b8" stroke="#5f6e82"/>
               <rect x="670" y="360" width="16" height="26" fill="#9aa7b8" stroke="#5f6e82"/>
 
+              <g clip-path="url(#cabinet-transfer-edge)">
               <!-- Khay NG -->
               <g id="ngTray">
                 <rect x="758" y="284" width="68" height="15" rx="7" fill="rgba(88,28,135,.45)" stroke="rgba(192,132,252,.6)"/>
-                <text x="792" y="295" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e9d5ff">KHAY NG</text>
-                <rect x="744" y="304" width="96" height="46" rx="5" fill="#1b2a3f" stroke="#a855f7" stroke-width="1.6"/>
-                <g fill="#0d192b" stroke="#41536f">
-                  <rect x="751" y="309" width="22" height="16" rx="2"/><rect x="781" y="309" width="22" height="16" rx="2"/><rect x="811" y="309" width="22" height="16" rx="2"/>
-                  <rect x="751" y="330" width="22" height="16" rx="2"/><rect x="781" y="330" width="22" height="16" rx="2"/><rect x="811" y="330" width="22" height="16" rx="2"/>
+                <text x="792" y="295" text-anchor="middle" font-size="13" font-weight="700" fill="#e9d5ff">KHAY NG</text>
+                <g id="ngTrayBody">
+                  <rect x="744" y="304" width="96" height="46" rx="5" fill="#1b2a3f" stroke="#a855f7" stroke-width="1.6"/>
+                  <g fill="#0d192b" stroke="#41536f">
+                    <rect x="751" y="309" width="22" height="16" rx="2"/><rect x="781" y="309" width="22" height="16" rx="2"/><rect x="811" y="309" width="22" height="16" rx="2"/>
+                    <rect x="751" y="330" width="22" height="16" rx="2"/><rect x="781" y="330" width="22" height="16" rx="2"/><rect x="811" y="330" width="22" height="16" rx="2"/>
+                  </g>
+                  <g id="ngProducts"></g>
                 </g>
-                <g id="ngProducts"></g>
-              </g>
-
-              <!-- JIG 2 -->
-              <g id="jig2" class="jig" transform="translate(640,0)">
-                <g transform="translate(0,299)">
-                  <rect class="jig-label-bg" x="-29" y="-15" width="58" height="15" rx="7.5" fill="#0f2236" stroke="#3f5a7c"/>
-                  <text x="0" y="-4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fcd34d">JIG 2</text>
-                </g>
-                <rect x="-82" y="308" width="164" height="38" rx="6" fill="url(#gJig)" stroke="#5d6b80" stroke-width="1.5"/>
-                <rect x="-85" y="306" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="306" width="12" height="10" rx="2" fill="#d946ef"/>
-                <rect x="-85" y="338" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="338" width="12" height="10" rx="2" fill="#d946ef"/>
-                <g fill="#131f31" stroke="#5d6b80" stroke-width="1">
-                  <rect x="-76" y="313" width="22" height="28" rx="3"/><rect x="-50" y="313" width="22" height="28" rx="3"/><rect x="-24" y="313" width="22" height="28" rx="3"/>
-                  <rect x="2" y="313" width="22" height="28" rx="3"/><rect x="28" y="313" width="22" height="28" rx="3"/><rect x="54" y="313" width="22" height="28" rx="3"/>
-                </g>
-                <g class="jig-products"></g>
-                <rect class="scan-ring" x="-78" y="310" width="26" height="34" rx="5" fill="none" stroke="#67e8f9" stroke-width="2.2"/>
+                <use id="machineNgHands" href="#tray-hands" transform="translate(792,310) scale(.62)" visibility="hidden"/>
               </g>
 
               <!-- JIG 1 -->
               <g id="jig1" class="jig" transform="translate(108,0)">
                 <g transform="translate(0,299)">
                   <rect class="jig-label-bg" x="-29" y="-15" width="58" height="15" rx="7.5" fill="#0f2236" stroke="#3f5a7c"/>
-                  <text x="0" y="-4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7dd3fc">JIG 1</text>
+                  <text x="0" y="-4" text-anchor="middle" font-size="13" font-weight="700" fill="#7dd3fc">JIG 1</text>
                 </g>
+                <path d="M-83 306l15-12H98l-15 12v39l15-12v-39" fill="#707d87" stroke="#45545f" stroke-width="2"/>
+                <path d="M-58 299H84" stroke="#c3ccd2" stroke-width="3" stroke-dasharray="19 7"/>
                 <rect x="-82" y="308" width="164" height="38" rx="6" fill="url(#gJig)" stroke="#5d6b80" stroke-width="1.5"/>
-                <rect x="-85" y="306" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="306" width="12" height="10" rx="2" fill="#d946ef"/>
-                <rect x="-85" y="338" width="12" height="10" rx="2" fill="#d946ef"/><rect x="73" y="338" width="12" height="10" rx="2" fill="#d946ef"/>
-                <g fill="#131f31" stroke="#5d6b80" stroke-width="1">
-                  <rect x="-76" y="313" width="22" height="28" rx="3"/><rect x="-50" y="313" width="22" height="28" rx="3"/><rect x="-24" y="313" width="22" height="28" rx="3"/>
-                  <rect x="2" y="313" width="22" height="28" rx="3"/><rect x="28" y="313" width="22" height="28" rx="3"/><rect x="54" y="313" width="22" height="28" rx="3"/>
+                <rect x="-85" y="306" width="12" height="10" rx="2" fill="#8c526f"/><rect x="73" y="306" width="12" height="10" rx="2" fill="#8c526f"/>
+                <rect x="-85" y="338" width="12" height="10" rx="2" fill="#8c526f"/><rect x="73" y="338" width="12" height="10" rx="2" fill="#8c526f"/>
+                <g id="jig1-face">
+                  <g class="jig-pockets" fill="#182634" stroke="#b1a4ab"></g>
+                  <g class="jig-products"></g>
+                  <rect class="scan-ring" y="312" width="20" height="30" rx="4" fill="none" stroke="#67e8f9" stroke-width="2.5"/>
                 </g>
-                <g class="jig-products"></g>
-                <rect class="scan-ring" x="-78" y="310" width="26" height="34" rx="5" fill="none" stroke="#67e8f9" stroke-width="2.2"/>
+                <use id="machineHands" href="#tray-hands" transform="translate(0,291)" visibility="hidden"/>
+              </g>
               </g>
 
               <!-- Gantry: cột + dầm + bàn trượt Z -->
+              <path d="M758 104h79a29 29 0 0 1 29 29v22h-22v-22a8 8 0 0 0-8-8h-78z"
+                    fill="#39464f" stroke="#252f39" stroke-width="2"/>
+              <path d="M764 114h72a19 19 0 0 1 19 19v18" fill="none" stroke="#8a9ca7"
+                    stroke-width="6" stroke-dasharray="2 4"/>
               <rect x="236" y="168" width="654" height="22" rx="4" fill="url(#gBeam)" stroke="#5b6778" stroke-width="1.5"/>
-              <rect x="236" y="174" width="654" height="4" fill="#eab308" opacity=".8"/>
+              <rect x="236" y="174" width="654" height="4" fill="#b8c8d2" opacity=".8"/>
               <rect x="238" y="190" width="18" height="196" fill="#b3bfcd" stroke="#5f6e82" stroke-width="1.5"/>
               <rect x="872" y="190" width="18" height="196" fill="#b3bfcd" stroke="#5f6e82" stroke-width="1.5"/>
               <rect x="228" y="380" width="38" height="6" rx="2" fill="#8e9cb0"/><rect x="862" y="380" width="38" height="6" rx="2" fill="#8e9cb0"/>
@@ -361,27 +416,35 @@
                 <rect id="heldProduct" x="-7" y="43" width="14" height="16" rx="2" fill="#f87171" stroke="#fecaca" stroke-width="1.2" visibility="hidden"/>
               </g>
               <g id="carriage" transform="translate(420,0)">
+                <path d="M-15 163v-39h30v39M-12 124V70h24v54" fill="#374148" stroke="#202b33" stroke-width="2"/>
+                <path d="M-8 78v40m8-40v40m8-40v40" stroke="#68757d" stroke-width="2"/>
                 <rect x="-26" y="161" width="52" height="32" rx="6" fill="#2f4058" stroke="#7f93ad" stroke-width="1.5"/>
                 <circle cx="-17" cy="169" r="2.4" fill="#9fb3cc"/><circle cx="17" cy="169" r="2.4" fill="#9fb3cc"/>
                 <circle cx="-17" cy="184" r="2.4" fill="#9fb3cc"/><circle cx="17" cy="184" r="2.4" fill="#9fb3cc"/>
               </g>
-              <!-- Lớp kính mờ phủ nhẹ -->
-              <rect x="118" y="134" width="784" height="252" fill="url(#gSheen)" pointer-events="none"/>
             </g>
 
-            <!-- Nhãn chú thích nhỏ -->
-            <g font-size="9" fill="#7f97b8" font-weight="600">
-              <text x="398" y="583" text-anchor="middle" fill="#8ea5c4">TỦ ĐẾ 800 × 900 · 4 bánh xe + 4 chân đế (ảnh hinh-chieu-kich-thuoc.jpg)</text>
+            </g>
+            <!-- Station markers over the simulated transfer path. -->
+            <g font-size="14" font-weight="700" text-anchor="middle">
+              <path d="M240 520v34m197-34v34" stroke="#72899b" stroke-width="2" stroke-dasharray="3 3"/>
+              <g fill="#142234" stroke="#607689">
+                <rect x="177" y="554" width="126" height="24" rx="12"/>
+                <rect x="397" y="554" width="80" height="24" rx="12"/>
+              </g>
+              <text x="240" y="571" fill="#bae6fd">ĐẶT / LẤY KHAY</text>
+              <text x="437" y="571" fill="#bbf7d0">VISION</text>
             </g>
           </svg>
         </div>
+        <p class="motion-note">Tay người đặt và lấy nguyên khay ở mặt trước; ray Y chỉ chuyển khay giữa gá và vùng đo. Vị trí trạm, kích thước ô và limit chưa xác minh.</p>
 
         <div class="machine-legend">
           <span class="lg"><span class="sw" style="background:#6ea8e6"></span>Sản phẩm chờ kiểm tra</span>
           <span class="lg"><span class="sw" style="background:#67e8f9"></span>Đang quét / chụp</span>
           <span class="lg"><span class="sw" style="background:#34d399"></span>OK</span>
           <span class="lg"><span class="sw" style="background:#f87171"></span>NG</span>
-          <span class="lg"><span class="sw" style="background:#d946ef"></span>Gá kẹp jig (màu tím như render)</span>
+          <span class="lg"><span class="sw" style="background:#8c526f"></span>Gá kẹp jig</span>
           <span class="lg"><span class="sw" style="background:#eab308"></span>Đèn ring / dải ray</span>
         </div>
       </div>
@@ -555,7 +618,7 @@
     <h2 class="card-title">Máy HOYEON 2611010 — Standard Vision Inspection MC</h2>
     <div class="prose">
       <p>Trang mô phỏng này được dựng từ <b>hồ sơ thiết kế trong repo</b>: render 3D, hình chiếu kích thước, bảng linh kiện BOM, ảnh danh sách I/O và mô tả chức năng tham khảo trong <code>07-Huong-dan-AI/03-HOYEON-2611010/README.md</code>; cách tổ chức giao diện, bộ đếm, bảng kết quả và đánh giá dung sai tham khảo hai chương trình mẫu <b>PatroAlignTestCamAuto</b> (WPF) và <b>Actro Measurement</b> (WinForms).</p>
-      <p><b>Luồng mô phỏng (mang tính minh họa, không phải trình tự PLC đã xác nhận):</b> cấp sản phẩm lên jig tại vị trí LOAD → jig chạy vào vùng kiểm tra → gantry đưa đầu 2 camera + đèn ring tới từng ô, chụp lần lượt Camera 1 (H) và Camera 2 (W) → Vision đánh giá theo Spec ± Tolerance → sản phẩm NG được cụm gắp lấy khỏi jig và thả vào khay NG → jig ra vị trí DỠ HÀNG, jig còn lại vào vị trí cấp hàng. Hai jig luân phiên nhau.</p>
+      <p><b>Luồng mô phỏng (không phải trình tự PLC đã xác nhận):</b> người vận hành đặt khay đã có sản phẩm vào gá phía trước → ray Y đưa khay vào đo → cụm gắp tách sản phẩm NG → ray Y trả nguyên khay về gá phía trước → người vận hành lấy khay ra. Khi khay NG đầy, người vận hành lấy ra và đặt khay trống vào trước khi tách tiếp.</p>
       <p><b>Giới hạn:</b> repo <u>chưa có</u> source PLC/Ladder, file bài đo Vision, bảng I/O ngõ ra hay trình tự chuẩn của máy HOYEON. Vì vậy mọi thông số đo (10.00 ± 0.10 mm; 6.00 ± 0.08 mm), đường đi trục, cách chia 2 camera, khay NG và tín hiệu ngõ ra trong trang này chỉ là <b>mô phỏng minh họa</b> — không dùng để đấu dây hay chạy máy thật.</p>
     </div>
   </div>

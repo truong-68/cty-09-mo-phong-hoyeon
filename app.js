@@ -27,14 +27,14 @@
   // ============================================================
   // 1. Hình học sơ đồ máy & thông số minh họa
   // ============================================================
-  const STATION_X = { LOAD: 108, INSPECT: 420, UNLOAD: 640 };
-  const POCKET_DX = [-65, -39, -13, 13, 39, 65];      // tâm 6 ô trên jig (so với tâm jig)
+  const STATION_X = { LOAD: 108, INSPECT: 420 };
+  const POCKET_DX = [-70, -50, -30, -10, 10, 30, 50, 70];
+  const POCKET_COUNT = POCKET_DX.length;
   const TRAY_SLOTS = [                                 // 6 chỗ trong khay NG
     { x: 762, y: 317 }, { x: 792, y: 317 }, { x: 822, y: 317 },
     { x: 762, y: 338 }, { x: 792, y: 338 }, { x: 822, y: 338 }
   ];
   const HEAD_Y0 = 196, HEAD_TRAVEL = 62;               // y0 = HEAD_Y0 + z * HEAD_TRAVEL + laneY
-  const JIG_LANE_Y = { 1: 0, 2: -18 };                  // 2 làn minh họa để 2 jig không cắt nhau khi đổi trạm
   const VISION = {                                     // thông số MINH HỌA (không phải bài đo thật)
     H: { spec: 10.00, tol: 0.10, offset: 0.02 },
     W: { spec: 6.00, tol: 0.08, offset: -0.01 }
@@ -69,6 +69,8 @@
     activeJig: null,
     pausedStep: null,
     ngTray: [null, null, null, null, null, null],
+    ngTransfer: 0,
+    ngPresent: true,
     results: [],
     nextNo: 1,
     stats: { ok: 0, ng: 0, total: 0, jigs: 0, lastCycleMs: null },
@@ -78,7 +80,6 @@
   let productSeq = 0;
 
   // Tham chiếu DOM của sơ đồ máy (script đặt cuối body nên DOM đã sẵn sàng)
-  const svgEl = $('#machine');
   const headGroup = $('#head');
   const carriage = $('#carriage');
   const zSlide = $('#zSlide');
@@ -90,17 +91,39 @@
   const towerGreenHalo = $('#towerGreenHalo'), towerYellowHalo = $('#towerYellowHalo'), towerRedHalo = $('#towerRedHalo');
   const areaBeam = $('#areaBeam'), areaLabel = $('#areaLabel');
   const monitorState = $('#monitorState'), monitorSub = $('#monitorSub');
+  const motionView = $('#motionView'), motionHead = $('#motionHead'), motionZ = $('#motionZ');
+  const motionCam1 = $('#motionCam1'), motionCam2 = $('#motionCam2'), motionGrip = $('#motionGrip');
+  const motionArea = $('#motionArea');
+  const MOTION_SCALE = 0.64;
+  const motionNg = $('#motionNg'), motionNgHands = $('#motionNgHands');
+  const machineNg = $('#ngTray'), machineNgHands = $('#machineNgHands');
+  const MOTION_STATION_Y = { LOAD: 336, INSPECT: 216 };
+
+  function motionY(x) {
+    const t = (x - STATION_X.LOAD) / (STATION_X.INSPECT - STATION_X.LOAD);
+    return MOTION_STATION_Y.LOAD + t * (MOTION_STATION_Y.INSPECT - MOTION_STATION_Y.LOAD);
+  }
 
   function makeJig(id, station) {
     const root = $('#jig' + id);
+    const pockets = $('.jig-pockets', root);
+    for (const dx of POCKET_DX) {
+      const pocket = document.createElementNS(SVG_NS, 'rect');
+      pocket.setAttribute('x', dx - 9);
+      pocket.setAttribute('y', '314');
+      pocket.setAttribute('width', '18');
+      pocket.setAttribute('height', '26');
+      pocket.setAttribute('rx', '2');
+      pockets.appendChild(pocket);
+    }
     return {
-      id, x: STATION_X[station], station, laneY: JIG_LANE_Y[id],
-      products: Array.from({ length: 6 }, emptyProduct),
-      reveal: 6, scanIdx: -1,
-      els: { root, products: $('.jig-products', root), scan: $('.scan-ring', root) }
+      id, x: STATION_X[station], station, laneY: 0, present: false, carry: 0,
+      products: Array.from({ length: POCKET_COUNT }, emptyProduct),
+      scanIdx: -1,
+      els: { root, top: $('#motionJig1'), topHands: $('#motionHands'), hands: $('#machineHands'), products: $('.jig-products', root), scan: $('.scan-ring', root) }
     };
   }
-  S.jigs = [makeJig(1, 'LOAD'), makeJig(2, 'UNLOAD')];
+  S.jigs = [makeJig(1, 'LOAD')];
 
   // ============================================================
   // 3. Sinh sản phẩm & đánh giá (mô phỏng theo kiểu Actro)
@@ -123,16 +146,18 @@
   }
 
   function makeProducts() {
-    let flags;
-    if (S.pattern === 'full') flags = [1, 1, 1, 1, 1, 1];
-    else if (S.pattern === 'half') {
-      const idx = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5).slice(0, 3);
-      flags = [0, 1, 2, 3, 4, 5].map((i) => (idx.indexOf(i) >= 0 ? 1 : 0));
-    } else {
-      flags = [0, 1, 2, 3, 4, 5].map(() => (Math.random() < 0.82 ? 1 : 0));
+    let flags = POCKET_DX.map(() => S.pattern === 'full' || Math.random() < 0.82);
+    if (S.pattern === 'half') {
+      const indices = POCKET_DX.map((_, i) => i);
+      // Pick exactly half the pockets without replacement.
+      flags = flags.fill(false);
+      for (let i = 0; i < POCKET_COUNT / 2; i++) {
+        const pick = Math.floor(Math.random() * indices.length);
+        flags[indices.splice(pick, 1)[0]] = true;
+      }
     }
-    if (!flags.some(Boolean)) flags[Math.floor(Math.random() * 6)] = 1;
-    return flags.map((f) => (f ? makeProduct() : emptyProduct()));
+    if (!flags.some(Boolean)) flags[Math.floor(Math.random() * POCKET_COUNT)] = true;
+    return flags.map((filled) => filled ? makeProduct() : emptyProduct());
   }
 
   function evaluate(p) {
@@ -150,14 +175,14 @@
   // ============================================================
   function paintJig(jig) {
     const g = jig.els.products;
-    while (g.children.length < 6) {
+    while (g.children.length < POCKET_COUNT) {
       const r = document.createElementNS(SVG_NS, 'rect');
       r.setAttribute('rx', '2');
       g.appendChild(r);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < POCKET_COUNT; i++) {
       const r = g.children[i], p = jig.products[i];
-      const visible = !!p && p.state !== 'empty' && p.state !== 'removed' && p.state !== 'held' && i < (jig.reveal == null ? 6 : jig.reveal);
+      const visible = !!p && p.state !== 'empty' && p.state !== 'removed' && p.state !== 'held';
       if (!visible) { r.style.display = 'none'; continue; }
       r.style.display = '';
       const dx = POCKET_DX[i];
@@ -172,28 +197,27 @@
   }
 
   function paintNgTray() {
+    motionNg.setAttribute('transform', 'translate(0,' + (S.ngTransfer * 376).toFixed(2) + ')');
+    machineNg.setAttribute('transform', 'translate(0,' + (S.ngTransfer * 212).toFixed(2) + ')');
+    const visibility = S.ngPresent ? 'visible' : 'hidden';
+    motionNg.setAttribute('visibility', visibility);
+    machineNg.setAttribute('visibility', visibility);
+    const hands = S.ngPresent && S.ngTransfer > 0 ? 'visible' : 'hidden';
+    motionNgHands.setAttribute('visibility', hands);
+    machineNgHands.setAttribute('visibility', hands);
     const g = $('#ngProducts');
     while (g.children.length < 6) {
       const r = document.createElementNS(SVG_NS, 'rect');
       r.setAttribute('rx', '2'); r.setAttribute('width', '14'); r.setAttribute('height', '13');
       g.appendChild(r);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < TRAY_SLOTS.length; i++) {
       const r = g.children[i], item = S.ngTray[i], s = TRAY_SLOTS[i];
       if (!item) { r.style.display = 'none'; continue; }
       r.style.display = '';
       r.setAttribute('x', s.x - 7); r.setAttribute('y', s.y - 6.5);
       r.setAttribute('fill', '#f87171'); r.setAttribute('stroke', '#fecaca'); r.setAttribute('stroke-width', '1');
     }
-  }
-
-  function nextNgSlot() {
-    const idx = S.ngTray.findIndex((x) => !x);
-    if (idx >= 0) return idx;
-    S.ngTray = [null, null, null, null, null, null];
-    paintNgTray();
-    log('warn', 'Khay NG đầy (6/6) — tự động thay khay trống (mô phỏng)');
-    return 0;
   }
 
   // ============================================================
@@ -218,7 +242,7 @@
   }
   function setCamBusy(n, jigId, slotIdx) {
     setCamBadge(n, 'busy', 'ĐANG CHỤP');
-    cam[n].info.textContent = 'JIG ' + jigId + ' · ô ' + (slotIdx + 1) + '/6 — đang phơi sáng / xử lý';
+    cam[n].info.textContent = 'JIG ' + jigId + ' · ô ' + (slotIdx + 1) + '/' + POCKET_COUNT + ' — đang phơi sáng / xử lý';
     cam[n].ms.textContent = '… ms';
   }
   function setCamResult(n, p, slotIdx, jigId, ms) {
@@ -226,7 +250,7 @@
     const v = n === 1 ? p.h : p.w;
     const okM = Math.abs(v - m.spec) <= m.tol + 1e-9;
     setCamBadge(n, okM ? 'ok' : 'ng', okM ? 'OK' : 'NG');
-    cam[n].info.textContent = 'JIG ' + jigId + ' · ô ' + (slotIdx + 1) + '/6 · ' + (n === 1 ? 'H' : 'W') + ' = ' + fmt2(v) + ' mm (Spec ' + fmt2(m.spec) + ' ± ' + fmt2(m.tol) + ')';
+    cam[n].info.textContent = 'JIG ' + jigId + ' · ô ' + (slotIdx + 1) + '/' + POCKET_COUNT + ' · ' + (n === 1 ? 'H' : 'W') + ' = ' + fmt2(v) + ' mm (Spec ' + fmt2(m.spec) + ' ± ' + fmt2(m.tol) + ')';
     cam[n].ms.textContent = ms.toFixed(1) + ' ms';
   }
 
@@ -416,7 +440,7 @@
     ctx.fillStyle = '#7dd3fc'; ctx.font = '700 13.5px "Segoe UI", sans-serif';
     ctx.fillText('CAM ' + camNo + ' · MV-CU120-10UM', 16, 26);
     ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13px "Segoe UI", sans-serif';
-    ctx.fillText('JIG ' + jigId + ' · Ô ' + (slotIdx + 1) + '/6 · T' + (slotIdx + 1), 16, 46);
+    ctx.fillText('JIG ' + jigId + ' · Ô ' + (slotIdx + 1) + '/' + POCKET_COUNT + ' · T' + (slotIdx + 1), 16, 46);
 
     // Badge kết quả điểm đo góc trên phải
     const bdgW = 92, bdgH = 30, bdgX = CW - bdgW - 14, bdgY = 14;
@@ -483,6 +507,9 @@
   function applyStateUI() {
     els.statePill.dataset.state = S.state;
     els.stateText.textContent = S.state;
+    areaBeam.classList.toggle('blocked', S.areaBlocked);
+    motionArea.setAttribute('visibility', S.areaBlocked ? 'visible' : 'hidden');
+    areaLabel.classList.toggle('blocked', S.areaBlocked);
     els.progress.classList.toggle('busy', S.state === 'RUNNING');
     els.stepCode.textContent = S.stepCode;
     els.stepText.textContent = S.stepText;
@@ -507,11 +534,19 @@
 
   // ---------- Đối tượng SVG ----------
   function renderJig(jig) {
-    jig.els.root.setAttribute('transform', 'translate(' + jig.x.toFixed(2) + ',' + jig.laneY + ')');
+    jig.els.root.setAttribute('transform', 'translate(' + jig.x.toFixed(2) + ',' + (jig.carry * 212).toFixed(2) + ')');
     jig.els.root.classList.toggle('active', S.activeJig === jig.id);
+    const y = motionY(jig.x) + jig.carry * 230;
+    jig.els.top.setAttribute('transform', 'translate(320,' + y.toFixed(2) + ') scale(' + MOTION_SCALE + ')');
+    const visibility = jig.present ? 'visible' : 'hidden';
+    jig.els.root.setAttribute('visibility', visibility);
+    jig.els.top.setAttribute('visibility', visibility);
+    const hands = jig.present && jig.carry > 0 ? 'visible' : 'hidden';
+    jig.els.hands.setAttribute('visibility', hands);
+    jig.els.topHands.setAttribute('visibility', hands);
     paintJig(jig);
     if (jig.scanIdx >= 0 && S.scanJigId === jig.id) {
-      jig.els.scan.setAttribute('x', POCKET_DX[jig.scanIdx] - 13);
+      jig.els.scan.setAttribute('x', POCKET_DX[jig.scanIdx] - 10);
       jig.els.scan.classList.add('on');
     } else {
       jig.els.scan.classList.remove('on');
@@ -533,6 +568,12 @@
     const y = HEAD_Y0 + h.z * HEAD_TRAVEL + h.laneY;
     headGroup.setAttribute('transform', 'translate(' + h.x.toFixed(2) + ',' + y.toFixed(2) + ')');
     carriage.setAttribute('transform', 'translate(' + h.x.toFixed(2) + ',0)');
+    const topX = 320 + (h.x - STATION_X.INSPECT) * MOTION_SCALE;
+    motionHead.setAttribute('transform', 'translate(' + topX.toFixed(2) + ',0)');
+    motionZ.setAttribute('y', (217 + h.z * 69).toFixed(2));
+    motionCam1.classList.toggle('on', h.l1);
+    motionCam2.classList.toggle('on', h.l2);
+    motionGrip.classList.toggle('holding', Boolean(h.holding));
     zSlide.setAttribute('x', (h.x - 12).toFixed(2));
     zSlide.setAttribute('height', (8 + h.z * HEAD_TRAVEL).toFixed(1));
     ring1.classList.toggle('on', h.l1); cone1.classList.toggle('on', h.l1); halo1.classList.toggle('on', h.l1);
@@ -606,7 +647,7 @@
     { addr: 'P0002', name: 'STOP', desc: 'Nút STOP — xung khi nhấn', color: 'amber', get: () => nowMs() < S.stopPulseUntil },
     { addr: 'P0003', name: 'AREA_SENSOR', desc: 'Cảm biến vùng nguy hiểm BWP20-08 — bị che', color: 'amber', get: () => S.areaBlocked },
     { addr: 'P0004', name: 'JIG1_PRODUCT', desc: 'JIG 1 đang ở trạm CẤP HÀNG và có sản phẩm', get: () => jigHasProductAtLoad(1) },
-    { addr: 'P0005', name: 'JIG2_PRODUCT', desc: 'JIG 2 đang ở trạm CẤP HÀNG và có sản phẩm', get: () => jigHasProductAtLoad(2) },
+    { addr: 'P0005', name: 'JIG2_PRODUCT', desc: 'Không dùng trong chu trình một khay mô phỏng', get: () => jigHasProductAtLoad(2) },
     { addr: 'P0006', name: 'UNLD_CYL_UP', desc: 'Xi lanh gắp NG ở vị trí trên', get: () => S.head.cyl === 'UP' },
     { addr: 'P0007', name: 'UNLD_CYL_DN', desc: 'Xi lanh gắp NG ở vị trí dưới', get: () => S.head.cyl === 'DN' },
     { addr: 'P0008', name: 'GRIP_PRODUCT', desc: 'Tay gắp đang kẹp sản phẩm NG', get: () => S.head.grip },
@@ -663,7 +704,7 @@
   function jigHasProductAtLoad(id) {
     if (S.jigMoving) return false;
     const jig = S.jigs[id - 1];
-    if (!jig || jig.station !== 'LOAD') return false;
+    if (!jig || !jig.present || jig.carry !== 0 || jig.station !== 'LOAD') return false;
     return jig.products.some((p) => p && (p.state === 'raw' || p.state === 'ok' || p.state === 'ng'));
   }
 
@@ -706,16 +747,15 @@
   function simWait(ms, gen) { return simDelay(ms, gen, null); }
   function simTween(ms, gen, fn) { return simDelay(ms, gen, fn); }
 
-  function emptyJigProducts() { return Array.from({ length: 6 }, emptyProduct); }
+  function emptyJigProducts() { return Array.from({ length: POCKET_COUNT }, emptyProduct); }
   function resetJigs() {
     for (const jig of S.jigs) {
-      const station = jig.id === 1 ? 'LOAD' : 'UNLOAD';
-      jig.station = station;
-      jig.x = STATION_X[station];
-      jig.laneY = JIG_LANE_Y[jig.id];
+      jig.station = 'LOAD';
+      jig.x = STATION_X.LOAD;
+      jig.present = false;
+      jig.carry = 0;
       jig.scanIdx = -1;
-      jig.reveal = 6;
-      jig.products = jig.id === 1 ? makeProducts() : emptyJigProducts();
+      jig.products = emptyJigProducts();
     }
   }
   function stopMotionVisuals() {
@@ -752,12 +792,14 @@
     S.triggerIndex = 0; S.visionRes = [0, 0]; S.plcTriggerUntil = 0; S.camTrigUntil = [0, 0];
     S.head = { x: 420, z: 0, laneY: 0, l1: false, l2: false, grip: false, holding: null, cyl: 'UP' };
     S.ngTray = [null, null, null, null, null, null];
+    S.ngTransfer = 0;
+    S.ngPresent = true;
     stopMotionVisuals();
     resetJigs();
     drawAllIdle();
     setStep('SẴN SÀNG', 'Máy ở trạng thái đầu — nhấn START (P0001) để bắt đầu');
     renderAll();
-    addLog('cmd', reason + ' (' + wasState + ' → IDLE): đưa máy về trạng thái đầu. JIG 1 có hàng tại trạm CẤP HÀNG, JIG 2 trống tại trạm DỠ HÀNG.');
+    addLog('cmd', reason + ' (' + wasState + ' → IDLE): đưa máy về trạng thái đầu. Gá phía trước đang trống, chờ người vận hành đặt khay.');
     setNotice('Đã RESET về trạng thái đầu. Nhấn START để chạy chu trình mới.', '');
   }
 
@@ -922,18 +964,24 @@
       (ev.ok ? 'OK' : 'NG (' + ev.reason + ')'));
   }
 
-  function moveJigs(gen, moves, duration, label) {
+  async function moveJig(gen, jig, station, label) {
+    const from = jig.x, to = STATION_X[station];
     S.jigMoving = true;
-    setStep('CHUYỂN JIG', label);
+    setStep('CHUYỂN KHAY', label);
     updateIoUI();
-    return simTween(duration, gen, (k) => {
-      const e = ease(k);
-      for (const m of moves) { m.jig.x = m.from + (m.to - m.from) * e; renderJig(m.jig); }
-    }).then(() => {
-      S.jigMoving = false;
-      for (const m of moves) { m.jig.x = m.to; m.jig.station = m.station; renderJig(m.jig); }
-      updateIoUI();
+    await simTween(1200, gen, (k) => {
+      jig.x = from + (to - from) * ease(k);
+      renderJig(jig);
     });
+    S.jigMoving = false;
+    jig.x = to;
+    jig.station = station;
+    renderJig(jig);
+    updateIoUI();
+  }
+
+  function carryTray(gen, placing, draw) {
+    return simTween(3000, gen, (k) => draw(placing ? 1 - ease(k) : ease(k)));
   }
 
   function moveHead(gen, tx, tz, laneY, duration) {
@@ -958,29 +1006,44 @@
     setActiveJig(jig);
     jig.products = makeProducts();
     jig.scanIdx = -1;
-    jig.reveal = 0;
+    jig.present = true;
+    jig.carry = 1;
+    setStep('ĐẶT KHAY', 'Người vận hành đưa khay đã có sản phẩm từ bàn đặt vào gá phía trước');
     renderJig(jig);
-    const n = jig.products.filter((p) => p.state === 'raw').length;
-    setStep('CẤP HÀNG', 'Cấp ' + n + ' sản phẩm lên JIG ' + jig.id + ' tại trạm LOAD (mô phỏng thao tác cấp hàng)');
-    updateIoUI();
-    for (let r = 1; r <= 6; r++) {
-      jig.reveal = r;
+    await carryTray(gen, true, (carry) => {
+      jig.carry = carry;
       renderJig(jig);
-      updateIoUI();
-      await simWait(75, gen);
-    }
-    jig.reveal = 6;
-    renderJig(jig);
-    addLog('cmd', 'Cấp hàng JIG ' + jig.id + ' tại trạm LOAD: ' + n + '/6 ô có sản phẩm' + (S.dryRun ? ' (Dry run).' : '.'));
-    await simWait(140, gen);
+    });
+    const n = jig.products.filter((p) => p.state === 'raw').length;
+    addLog('cmd', 'Khay đã đặt vào gá: ' + n + '/' + POCKET_COUNT + ' ô có sản phẩm.');
+    updateIoUI();
+    await simWait(550, gen);
     setActiveJig(null);
+  }
+
+  async function replaceNgTray(gen) {
+    await moveHead(gen, STATION_X.INSPECT, 0, 0, 450);
+    const draw = (carry) => {
+      S.ngTransfer = carry;
+      paintNgTray();
+    };
+    setStep('LẤY KHAY NG', 'Khay NG đầy — người vận hành lấy nguyên khay đầy ra ngoài');
+    await carryTray(gen, false, draw);
+    S.ngPresent = false;
+    paintNgTray();
+    await simWait(700, gen);
+    S.ngTray.fill(null);
+    S.ngPresent = true;
+    setStep('ĐẶT KHAY NG', 'Người vận hành đưa khay NG trống vào vị trí nhận hàng');
+    await carryTray(gen, true, draw);
+    addLog('cmd', 'Người vận hành đã thay khay NG.');
   }
 
   async function inspectJig(gen, jig) {
     setActiveJig(jig);
     S.visionRes = [0, 0];
     const cargo = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < POCKET_COUNT; i++) {
       const p = jig.products[i];
       if (p && (p.state === 'raw' || p.state === 'ok' || p.state === 'ng')) cargo.push(i);
     }
@@ -1002,7 +1065,7 @@
       setScan(jig, i);
 
       // ----- Camera 1: đo H -----
-      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/6 — căn Camera 1 tới ô, hạ đầu trượt');
+      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/' + POCKET_COUNT + ' — căn Camera 1 tới ô, hạ đầu trượt');
       await moveHead(gen, px + 27, 0, jig.laneY, 170);
       await moveHead(gen, px + 27, 1, jig.laneY, 110);
       const ms1 = 112 + Math.random() * 48;
@@ -1014,7 +1077,7 @@
       setCamBusy(1, jig.id, i);
       drawCamCapture(1, p, i, jig.id, ms1);
       flashCam(1);
-      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/6 — Camera 1 đang chụp & đo H (' + fmt2(p.h) + ' mm)');
+      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/' + POCKET_COUNT + ' — Camera 1 đang chụp & đo H (' + fmt2(p.h) + ' mm)');
       await simWait(330, gen);
       S.head.l1 = false; renderHead();
       const okH = Math.abs(p.h - VISION.H.spec) <= VISION.H.tol + 1e-9;
@@ -1023,7 +1086,7 @@
       updateIoUI();
 
       // ----- Camera 2: đo W -----
-      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/6 — dịch đầu trượt sang Camera 2, đo W');
+      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/' + POCKET_COUNT + ' — dịch đầu trượt sang Camera 2, đo W');
       await moveHead(gen, px - 27, 1, jig.laneY, 170);
       const ms2 = 120 + Math.random() * 52;
       S.head.l2 = true; S.head.l1 = false;
@@ -1031,7 +1094,7 @@
       renderHead(); updateIoUI();
       if (S.cam2Down) {
         setCamBadge(2, 'off', 'MẤT KẾT NỐI');
-        cam[2].info.textContent = 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/6 — không nhận được ảnh';
+        cam[2].info.textContent = 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/' + POCKET_COUNT + ' — không nhận được ảnh';
         cam[2].ms.textContent = '— ms';
         drawCamIdle(2);
         doFault('CAMERA_2', 'Mất kết nối Camera 2 khi chụp JIG ' + jig.id + ' · ô ' + (i + 1) + ' — chu trình dừng, chờ RESET');
@@ -1040,7 +1103,7 @@
       setCamBusy(2, jig.id, i);
       drawCamCapture(2, p, i, jig.id, ms2);
       flashCam(2);
-      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/6 — Camera 2 đang chụp & đo W (' + fmt2(p.w) + ' mm)');
+      setStep('KIỂM TRA', 'JIG ' + jig.id + ' · ô ' + (i + 1) + '/' + POCKET_COUNT + ' — Camera 2 đang chụp & đo W (' + fmt2(p.w) + ' mm)');
       await simWait(330, gen);
       S.head.l2 = false; renderHead();
       const okW = Math.abs(p.w - VISION.W.spec) <= VISION.W.tol + 1e-9;
@@ -1061,7 +1124,7 @@
 
     // ----- Tách sản phẩm NG vào khay NG -----
     const ngList = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < POCKET_COUNT; i++) {
       const p = jig.products[i];
       if (p && p.state === 'ng') ngList.push(i);
     }
@@ -1071,6 +1134,7 @@
       setStep('TÁCH NG', 'JIG ' + jig.id + ' — gắp ' + ngList.length + ' sản phẩm NG vào khay NG');
       addLog('warn', 'JIG ' + jig.id + ': ' + ngList.length + ' sản phẩm NG — bắt đầu tách vào khay NG.');
       for (const i of ngList) {
+        if (S.ngTray.every(Boolean)) await replaceNgTray(gen);
         const p = jig.products[i];
         const px = STATION_X.INSPECT + POCKET_DX[i];
         setStep('TÁCH NG', 'JIG ' + jig.id + ' · ô ' + (i + 1) + ' — di chuyển đầu gắp tới sản phẩm NG');
@@ -1088,7 +1152,7 @@
         S.head.cyl = 'UP'; updateIoUI();
         setStep('TÁCH NG', 'JIG ' + jig.id + ' · ô ' + (i + 1) + ' — nâng xi lanh (UNLD_CYL_UP), mang tới khay NG');
         await moveHead(gen, px, 0, jig.laneY, 150);
-        const slot = nextNgSlot();
+        const slot = S.ngTray.findIndex((item) => !item);
         const ts = TRAY_SLOTS[slot];
         await moveHead(gen, ts.x, 0, 0, 320);
         await moveHead(gen, ts.x, 1, 0, 130);
@@ -1115,62 +1179,32 @@
 
   async function unloadJig(gen, jig) {
     setActiveJig(jig);
-    setStep('DỠ HÀNG', 'JIG ' + jig.id + ' — dỡ sản phẩm OK tại trạm UNLOAD (mô phỏng thao tác lấy hàng)');
-    let n = 0;
-    for (let i = 0; i < 6; i++) {
-      const p = jig.products[i];
-      if (p && (p.state === 'ok' || p.state === 'raw' || p.state === 'ng')) {
-        p.state = 'removed';
-        n++;
-        renderJig(jig);
-        await simWait(75, gen);
-      }
-    }
-    jig.products = emptyJigProducts();
-    jig.reveal = 6;
-    renderJig(jig);
+    setStep('LẤY KHAY', 'Người vận hành lấy cả khay đã kiểm tra khỏi gá và mang ra phía trước');
+    await carryTray(gen, false, (carry) => {
+      jig.carry = carry;
+      renderJig(jig);
+    });
+    const n = jig.products.filter((p) => p.state === 'ok').length;
+    addLog('cmd', 'Đã lấy nguyên khay ra khỏi gá: ' + n + ' sản phẩm OK còn trên khay.');
     setActiveJig(null);
-    addLog('cmd', 'Dỡ hàng JIG ' + jig.id + ' tại trạm UNLOAD: ' + n + ' sản phẩm OK (mô phỏng thao tác lấy hàng).');
-    await simWait(120, gen);
+    jig.present = false;
+    renderJig(jig);
+    await simWait(700, gen);
   }
 
   async function cycleOnce(gen) {
     const started = nowMs();
-    const a = S.jigs.find((j) => j.station === 'LOAD' && j.products.some((p) => p && p.state === 'raw'));
-    if (!a) {
-      const jl = S.jigs.find((j) => j.station === 'LOAD');
-      if (jl) await loadJig(gen, jl);
-      return;
-    }
-    const b = S.jigs.find((j) => j.id !== a.id);
-
-    addLog('cmd', 'Bắt đầu chu kỳ 2 jig: JIG ' + a.id + ' (LOAD → INSPECT), JIG ' + b.id + ' (UNLOAD → LOAD).');
-    await moveJigs(gen, [
-      { jig: a, from: a.x, to: STATION_X.INSPECT, station: 'INSPECT' },
-      { jig: b, from: b.x, to: STATION_X.LOAD, station: 'LOAD' }
-    ], 900, 'JIG ' + a.id + ' → INSPECT · JIG ' + b.id + ' → LOAD (2 làn minh họa)');
-    await loadJig(gen, b);
-    await inspectJig(gen, a);
-
-    addLog('cmd', 'Chuyển trạm: JIG ' + a.id + ' → UNLOAD, JIG ' + b.id + ' → INSPECT.');
-    await moveJigs(gen, [
-      { jig: a, from: a.x, to: STATION_X.UNLOAD, station: 'UNLOAD' },
-      { jig: b, from: b.x, to: STATION_X.INSPECT, station: 'INSPECT' }
-    ], 900, 'JIG ' + a.id + ' → UNLOAD · JIG ' + b.id + ' → INSPECT');
-    await unloadJig(gen, a);
-    await inspectJig(gen, b);
-
-    addLog('cmd', 'Chuyển trạm: JIG ' + b.id + ' → UNLOAD, JIG ' + a.id + ' → LOAD.');
-    await moveJigs(gen, [
-      { jig: b, from: b.x, to: STATION_X.UNLOAD, station: 'UNLOAD' },
-      { jig: a, from: a.x, to: STATION_X.LOAD, station: 'LOAD' }
-    ], 900, 'JIG ' + b.id + ' → UNLOAD · JIG ' + a.id + ' → LOAD');
-    await loadJig(gen, a);
-    await unloadJig(gen, b);
+    const jig = S.jigs[0];
+    await loadJig(gen, jig);
+    await moveJig(gen, jig, 'INSPECT', 'Ray Y đưa khay đã đặt vào vùng kiểm tra');
+    await inspectJig(gen, jig);
+    await moveHead(gen, STATION_X.INSPECT, 0, 0, 300);
+    await moveJig(gen, jig, 'LOAD', 'Ray Y trả nguyên khay về gá phía trước');
+    await unloadJig(gen, jig);
 
     S.stats.lastCycleMs = Math.round((nowMs() - started) * S.speed);
     renderCounters();
-    addLog('ok', 'Hoàn tất chu kỳ 2 jig — tổng ' + S.stats.total + ' SP: ' + S.stats.ok + ' OK / ' + S.stats.ng + ' NG. Chu kỳ mô phỏng ≈ ' + (S.stats.lastCycleMs / 1000).toFixed(1) + ' s.');
+    addLog('ok', 'Hoàn tất một khay — tổng ' + S.stats.total + ' SP: ' + S.stats.ok + ' OK / ' + S.stats.ng + ' NG.');
   }
 
   async function runCycle(gen) {
@@ -1230,6 +1264,12 @@
   }
 
   function bindUI() {
+    const viewButtons = $$('.machine-views button');
+    const views = [motionView, $('#machine')];
+    viewButtons.forEach((button, index) => button.addEventListener('click', () => {
+      viewButtons.forEach((item, i) => item.setAttribute('aria-pressed', String(i === index)));
+      views.forEach((view, i) => view.toggleAttribute('hidden', i !== index));
+    }));
     els.btnStart.addEventListener('click', handleStart);
     els.btnStop.addEventListener('click', handleStop);
     els.btnReset.addEventListener('click', handleReset);

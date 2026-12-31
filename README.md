@@ -25,6 +25,9 @@ Trang HTML tĩnh mô phỏng chu trình vận hành máy **HOYEON 2611010 — St
 
 ## Bản trực tuyến và bản offline khác gì?
 
+- Hình máy động dựng theo render thiết kế góc trước, góc chéo và hình cụm cơ khí của HOYEON 2611010: tủ đứng hai cửa, kính hông, màn hình tay đòn, cụm trục đứng và khay nhô ra mặt bàn. Hình dựng không phải ảnh chụp máy đã lắp.
+- Góc **Nhìn từ trên** mô phỏng X (cụm camera sang ngang), Y (khay trước–sau) và Z (đầu trượt nâng/hạ, xem ở hình cạnh). Khay dạng lưới, gá góc và dải gá 8 vị trí mô phỏng theo ảnh `co-cau-nhin-tu-tren.jpg` và `cum-chuyen-khay.jpg`. Hình chiếu kích thước hiện có ghi kích thước bao máy, không xác nhận kích thước riêng của ô, bước ô (pitch) hay vị trí limit.
+- Mỗi lượt chỉ chuyển một khay trên ray Y. Demo diễn hoạt tay người đặt khay đã có sản phẩm vào gá trước máy và lấy cả khay sau khi ray trả về. Khi khay NG đầy, demo dừng gắp để diễn hoạt thao tác lấy khay đầy và đặt khay trống.
 - Bản trực tuyến **không kèm thư viện ảnh render/hình chiếu/I-O gốc** (các ảnh này chỉ có trong repo hồ sơ nội bộ).
 - Bản offline đầy đủ trong repo hồ sơ (Private) có thêm thư viện 12 ảnh, lightbox và ảnh I/O gốc. Sau khi clone repo hồ sơ, nhấp đúp `Mo-mo-phong.bat` hoặc mở trực tiếp `08-Mo-phong-HOYEON/index.html`.
 - Trang này cũng có thể mở offline: tải repo này về rồi nhấp đúp `Mo-mo-phong.bat` hoặc mở `index.html`.
@@ -33,7 +36,7 @@ Trang HTML tĩnh mô phỏng chu trình vận hành máy **HOYEON 2611010 — St
 
 Đây là **bản mô phỏng minh họa**, không phải trình tự PLC/Ladder hay bài đo Vision đã xác nhận của HOYEON:
 
-- Trình tự chu trình, bố trí 2 jig trên 2 làn minh họa, khay NG 3×2, cách 2 camera chia nhau đo H/W lần lượt và toàn bộ tên ngõ ra `Y/D` là **giả định mô phỏng**.
+- Trình tự chu trình một khay, vị trí bàn đặt khay, khay NG 3×2, cách 2 camera chia nhau đo H/W lần lượt và toàn bộ tên ngõ ra `Y/D` là **giả định mô phỏng**.
 - Thông số đo `H = 10.00 ± 0.10 mm`, `W = 6.00 ± 0.08 mm`, Offset `+0.02` / `−0.01` mm là số minh họa lấy ý tưởng từ chương trình mẫu, không phải bài đo VisionMaster thật.
 - Hồ sơ nội bộ chưa có source PLC/Ladder, bảng I/O ngõ ra hoặc cấu hình Vision của máy HOYEON.
 - **Không dùng trang này để đấu dây hoặc vận hành máy thật.**
